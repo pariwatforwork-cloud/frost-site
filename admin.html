@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<script>if (location.protocol === "http:" && location.hostname !== "localhost") location.replace("https:" + location.href.slice(5))</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>หลังบ้านร้าน FROST SMP</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body class="admin">
+  <div class="snow" aria-hidden="true"></div>
+  <main>
+    <header class="hero">
+      <h1>หลังบ้านร้าน FROST</h1>
+      <p class="sub">เฉพาะทีมงาน · <a href="./">ไปหน้าร้าน</a></p>
+    </header>
+
+    <section class="card center" id="step-login" hidden>
+      <h2>ล็อกอินด้วย Discord</h2>
+      <p class="muted">ใช้บัญชีที่มียศทีมงาน (หรือสิทธิ์ Manage Server) ในดิสหลักของบอท Frost</p>
+      <button class="btn" id="login" type="button">💬 ล็อกอินด้วย Discord</button>
+      <p class="err" id="login-err" role="alert"></p>
+    </section>
+
+    <section class="card center" id="step-denied" hidden>
+      <div class="big">🔒</div>
+      <h2>หน้านี้สำหรับทีมงานเท่านั้น</h2>
+      <p class="muted" id="denied-msg">บัญชีนี้ไม่มียศทีมงาน (ถ้าเพิ่งได้ยศ รอบอทอัปเดตรายชื่อไม่เกิน 5 นาที)</p>
+      <button class="link" id="logout2" type="button">เปลี่ยนบัญชี</button>
+    </section>
+
+    <section id="step-main" hidden>
+      <div class="who card">
+        <span>ทีมงาน: <b id="me-name"></b></span>
+        <button class="link" id="logout" type="button">ออกจากระบบ</button>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="cat on" type="button" data-tab="orders">🧾 รายการขาย</button>
+        <button class="cat" type="button" data-tab="products">🛒 สินค้า</button>
+        <button class="cat" type="button" data-tab="give">🎁 ให้ของ</button>
+      </nav>
+
+      <!-- รายการขาย -->
+      <section id="tab-orders">
+        <div class="stats">
+          <div class="stat"><small>ยอดขายวันนี้</small><b id="t-today">-</b></div>
+          <div class="stat"><small>ยอดขายเดือนนี้</small><b id="t-month">-</b></div>
+          <div class="stat"><small>ยอดขายทั้งหมด</small><b id="t-all">-</b></div>
+        </div>
+        <div class="card">
+          <div class="tabs" id="o-filter">
+            <button class="cat on" type="button" data-s="">ทั้งหมด</button>
+            <button class="cat" type="button" data-s="pending">⏳ รอบอท</button>
+            <button class="cat" type="button" data-s="granted">✅ ได้ของ</button>
+            <button class="cat" type="button" data-s="queued">🕒 รอเข้าเกม</button>
+            <button class="cat" type="button" data-s="rejected">❌ ไม่ผ่าน</button>
+            <button class="btn sm ghost" id="o-reload" type="button">🔄 รีเฟรช</button>
+          </div>
+          <p class="err" id="o-err" role="alert"></p>
+          <div class="tscroll"><table class="otable"><thead><tr><th>#</th><th>สินค้า / ผู้รับ</th><th>ยอด</th><th>สถานะ</th><th>เวลา</th><th></th></tr></thead><tbody id="o-list"></tbody></table></div>
+          <button class="btn sm ghost" id="o-more" type="button" hidden>โหลดเพิ่ม</button>
+        </div>
+      </section>
+
+      <!-- สินค้า -->
+      <section id="tab-products" hidden>
+        <div class="card">
+          <h2>สินค้าทั้งหมด</h2>
+          <p class="muted">ซ่อน = ไม่ขึ้นหน้าร้าน (ออเดอร์เก่ายังอยู่) · เรียงตามช่อง "ลำดับ" น้อยขึ้นก่อน</p>
+          <button class="btn sm" id="p-new" type="button">➕ เพิ่มสินค้าใหม่</button>
+          <div class="plist" id="p-list" style="margin-top:14px"></div>
+        </div>
+        <form class="card" id="p-form" hidden novalidate>
+          <h2 id="p-title">แก้สินค้า</h2>
+          <div class="grid2">
+            <label>รหัสสินค้า (อังกฤษ ใช้ในระบบ เปลี่ยนไม่ได้)<input name="id" maxlength="32" placeholder="เช่น key-rare"></label>
+            <label>หมวด<select name="cat"><option value="rank">👑 ยศถาวร</option><option value="key">🗝️ คีย์กล่องสุ่ม</option><option value="item">🎒 ไอเทม</option><option value="other">✨ อื่น ๆ</option></select></label>
+            <label>ชื่อสินค้า<input name="name" maxlength="40" placeholder="เช่น คีย์ Rare"></label>
+            <label>ราคา (บาท)<input name="price" type="number" min="1" max="100000" step="0.01"></label>
+            <label>คำโปรยสั้น ๆ<input name="tag" maxlength="60" placeholder="เช่น สุ่มของหายาก"></label>
+            <label>สีการ์ด<select name="color"><option value="ice">ฟ้าน้ำแข็ง</option><option value="pink">ชมพู</option><option value="gold">ทอง</option><option value="green">เขียว</option><option value="purple">ม่วง</option><option value="red">แดง</option></select></label>
+          </div>
+          <label>รายละเอียด / สิทธิ์ (บรรทัดละข้อ)<textarea name="perks" rows="5" maxlength="1500"></textarea></label>
+          <label>คำสั่งในเกม (บรรทัดละคำสั่ง ไม่ต้องใส่ / · ใช้ <b>{ign}</b> แทนชื่อผู้ซื้อ)
+            <textarea name="commands" rows="3" placeholder="crate key give {ign} rare 1"></textarea>
+            <small>ยศใช้ <b>frostgrant {ign} &lt;ยศ&gt;</b> (ได้ยศแม้ยังไม่เคยเข้าเซิร์ฟ) · ของอื่นบอทรันทุกบรรทัดผ่าน RCON ตามลำดับ</small>
+          </label>
+          <div class="grid2">
+            <label>รูปสินค้า (ไม่ใส่ก็ได้)<input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <label>ลำดับ<input name="sort" type="number" step="1" value="0"></label>
+          </div>
+          <img id="p-preview" alt="" hidden style="max-width:220px;border-radius:12px;margin:-4px 0 12px">
+          <label class="check"><input name="noimg" type="checkbox"> ลบรูปเดิม</label>
+          <label class="check"><input name="hidden" type="checkbox"> ซ่อนสินค้านี้ (ปิดขาย)</label>
+          <p class="err" id="p-err" role="alert"></p>
+          <button class="btn" id="p-save" type="submit">💾 บันทึกสินค้า</button>
+          <button class="link" id="p-cancel" type="button" style="margin-left:12px">ยกเลิก</button>
+        </form>
+      </section>
+
+      <!-- ให้ของด้วยมือ -->
+      <section id="tab-give" hidden>
+        <form class="card" id="g-form" novalidate>
+          <h2>🎁 ให้ของด้วยมือ (ไม่ต้องจ่าย)</h2>
+          <p class="muted">ใช้ตอนแจกรางวัลกิจกรรม หรือชดเชยให้ลูกค้า · บอทส่งของในเกมภายในไม่กี่วินาที · ไม่นับเป็นยอดขาย · ลงห้อง log การเงินด้วย</p>
+          <div class="grid2">
+            <label>สินค้า<select name="product" id="g-product"></select></label>
+            <label>ชื่อในเกม<input name="ign" maxlength="17" autocomplete="off" placeholder="เช่น Steve หรือ .Steve (มือถือ)"></label>
+          </div>
+          <label>หมายเหตุ<input name="note" maxlength="200" placeholder="เช่น รางวัลกิจกรรมสร้างบ้าน"></label>
+          <p class="err" id="g-err" role="alert"></p>
+          <button class="btn" type="submit">🎁 ให้ของ</button>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
+    const KEY = "ppSession", $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const btn = (cls, text, onclick) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onclick; return b; };
+    const authed = (json) => ({ Authorization: "Bearer " + localStorage.getItem(KEY), ...(json && { "Content-Type": "application/json" }) });
+    const baht = (n) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 }) + " บาท";
+    const CATS = { rank: "👑 ยศ", key: "🗝️ คีย์", item: "🎒 ไอเทม", other: "✨ อื่น ๆ" };
+    const ST = { pending: "⏳ รอบอท", granted: "✅ ได้ของ", queued: "🕒 รอเข้าเกม", rejected: "❌ ไม่ผ่าน" };
+    const MODE = { slip: "", manual: "🎁 ทีมงานให้", resend: "🔁 ส่งซ้ำ" };
+    const steps = ["login", "denied", "main"];
+    const show = (s) => steps.forEach((x) => ($("step-" + x).hidden = x !== s));
+    const toLogin = (msg = "") => { localStorage.removeItem(KEY); $("login-err").textContent = msg; show("login"); };
+    const api = async (path, body) => {
+      const r = await fetch(API + "/frost/admin/" + path, body ? { method: "POST", headers: authed(true), body: JSON.stringify(body) } : { headers: authed() });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { toLogin(); throw new Error("ล็อกอินใหม่"); }
+      if (r.status === 403) { show("denied"); throw new Error(j.error); }
+      if (!r.ok) throw new Error(j.error ?? "API ตอบ " + r.status);
+      return j;
+    };
+
+    const m = location.hash.match(/^#login(-error)?=([^&]*)/);
+    if (m) {
+      history.replaceState(null, "", location.pathname + location.search);
+      if (m[1]) $("login-err").textContent = m[2] === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ";
+      else if (/^[0-9a-f]{64}$/.test(m[2])) localStorage.setItem(KEY, m[2]);
+    }
+    $("login").onclick = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + location.pathname); };
+    $("logout").onclick = $("logout2").onclick = () => { fetch(API + "/auth/logout", { method: "POST", headers: authed() }).catch(() => {}); toLogin(); };
+
+    // แท็บ
+    const tabs = [...document.querySelectorAll("[data-tab]")];
+    tabs.forEach((t) => (t.onclick = () => {
+      tabs.forEach((x) => x.classList.toggle("on", x === t));
+      for (const n of ["orders", "products", "give"]) $("tab-" + n).hidden = n !== t.dataset.tab;
+      if (t.dataset.tab === "orders") loadOrders();
+    }));
+
+    // ---- รายการขาย ----
+    let oStatus = "", oLast = 0;
+    for (const b of $("o-filter").querySelectorAll("[data-s]")) b.onclick = () => {
+      oStatus = b.dataset.s; $("o-filter").querySelectorAll("[data-s]").forEach((x) => x.classList.toggle("on", x === b)); loadOrders();
+    };
+    $("o-reload").onclick = () => loadOrders();
+    $("o-more").onclick = () => loadOrders(true);
+    async function loadOrders(more = false) {
+      $("o-err").textContent = "";
+      if (!more) { oLast = 0; $("o-list").replaceChildren(); }
+      try {
+        const d = await api(`orders?status=${oStatus}${oLast ? "&before=" + oLast : ""}`);
+        $("t-today").textContent = `${baht(d.totals.today.baht)} · ${d.totals.today.n} รายการ`;
+        $("t-month").textContent = `${baht(d.totals.month.baht)} · ${d.totals.month.n} รายการ`;
+        $("t-all").textContent = `${baht(d.totals.all.baht)} · ${d.totals.all.n} รายการ`;
+        $("o-list").append(...d.orders.map((o) => {
+          const tr = el("tr");
+          const who = el("td"); who.append(el("b", null, o.product_name || o.rank), el("small", null, `${o.ign} · ${o.user_name || o.user_id}`),
+            ...(MODE[o.mode] ? [el("small", null, `${MODE[o.mode]} โดย ${o.by_name || "-"}${o.note ? " · " + o.note : ""}`)] : []));
+          const st = el("td"); st.append(el("span", "pill " + o.status, ST[o.status] ?? o.status), ...(o.reason ? [el("small", null, o.reason)] : []));
+          const act = el("td");
+          if (o.status !== "pending" && !(o.status === "rejected" && o.mode === "slip")) act.append(btn("btn sm ghost", "🔁 ส่งซ้ำ", async (e) => {
+            if (!confirm(`ส่ง ${o.product_name} ให้ ${o.ign} อีกครั้ง? (บอทรันคำสั่งในเกมซ้ำ)`)) return;
+            e.target.disabled = true;
+            try { await api("resend", { id: o.id }); loadOrders(); } catch (err) { $("o-err").textContent = err.message; e.target.disabled = false; }
+          }));
+          tr.append(el("td", null, "#" + o.id), who, el("td", null, o.mode === "slip" ? baht(o.amount ?? o.price) : "-"), st,
+            el("td", null, new Date(o.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })), act);
+          return tr;
+        }));
+        if (d.orders.length) oLast = d.orders.at(-1).id;
+        $("o-more").hidden = d.orders.length < 100;
+        if (!$("o-list").children.length) $("o-list").append(Object.assign(el("tr"), { innerHTML: '<td colspan="6" class="muted">ยังไม่มีรายการ</td>' }));
+      } catch (err) { $("o-err").textContent = err.message; }
+    }
+
+    // ---- สินค้า ----
+    let products = [];
+    const pf = $("p-form");
+    async function loadProducts() {
+      products = (await api("products")).products;
+      $("p-list").replaceChildren(...products.map((p) => {
+        const row = el("div", "prow" + (p.hidden ? " off" : ""));
+        if (p.has_image) { const i = el("img"); i.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; i.alt = ""; row.append(i); } else row.append(el("span", "noimg", "—"));
+        const info = el("div", "info"); info.append(el("b", null, `${p.name} · ${baht(p.price)}`), el("small", null, `${CATS[p.cat] ?? p.cat} · ${p.id} · ${p.commands.split("\n")[0]}`));
+        row.append(info, ...(p.hidden ? [el("span", "pill", "ซ่อน")] : []), btn("btn sm ghost", "✏️ แก้", () => edit(p)));
+        return row;
+      }));
+      $("g-product").replaceChildren(...products.map((p) => Object.assign(el("option", null, `${p.name} (${CATS[p.cat] ?? p.cat})${p.hidden ? " [ซ่อน]" : ""}`), { value: p.id })));
+    }
+    function edit(p) {
+      pf.reset(); $("p-err").textContent = ""; $("p-preview").hidden = true;
+      $("p-title").textContent = p ? "แก้สินค้า: " + p.name : "เพิ่มสินค้าใหม่";
+      for (const k of ["id", "cat", "name", "price", "tag", "color", "perks", "commands", "sort"]) if (p) pf.elements[k].value = p[k];
+      pf.elements.id.readOnly = !!p; pf.elements.hidden.checked = !!p?.hidden;
+      if (p?.has_image) Object.assign($("p-preview"), { src: `${API}/frost/img/${p.id}?v=${p.updated_at}`, hidden: false });
+      pf.hidden = false; pf.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+    $("p-new").onclick = () => edit(null);
+    $("p-cancel").onclick = () => (pf.hidden = true);
+    pf.elements.image.onchange = () => { const f = pf.elements.image.files[0]; if (f) Object.assign($("p-preview"), { src: URL.createObjectURL(f), hidden: false }); };
+    // รูปสินค้า: ย่อกว้างไม่เกิน 800px เป็น webp ก่อนส่ง (เก็บใน D1 ได้ ไม่หนักหน้าร้าน)
+    const toDataUrl = async (f) => {
+      const img = await createImageBitmap(f), s = Math.min(1, 800 / img.width);
+      const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * s), height: Math.round(img.height * s) });
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/webp", 0.82);
+    };
+    pf.onsubmit = async (e) => {
+      e.preventDefault();
+      const b = Object.fromEntries(["id", "cat", "name", "price", "tag", "color", "perks", "commands", "sort"].map((k) => [k, pf.elements[k].value]));
+      b.hidden = pf.elements.hidden.checked;
+      const f = pf.elements.image.files[0];
+      if (f) b.image = await toDataUrl(f); else if (pf.elements.noimg.checked) b.image = null;
+      $("p-save").disabled = true; $("p-err").textContent = "";
+      try { await api("products", b); pf.hidden = true; await loadProducts(); }
+      catch (err) { $("p-err").textContent = "❌ " + err.message; }
+      finally { $("p-save").disabled = false; }
+    };
+
+    // ---- ให้ของ ----
+    $("g-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const g = $("g-form").elements, p = products.find((x) => x.id === g.product.value);
+      if (!p) return ($("g-err").textContent = "เลือกสินค้า");
+      if (!confirm(`ให้ ${p.name} กับ ${g.ign.value.trim()} ฟรี?`)) return;
+      try { await api("give", { product: p.id, ign: g.ign.value, note: g.note.value }); $("g-form").reset(); $("g-err").textContent = "✅ ส่งเข้าคิวแล้ว บอทจะส่งของภายในไม่กี่วินาที (ดูผลในแท็บรายการขาย)"; }
+      catch (err) { $("g-err").textContent = "❌ " + err.message; }
+    };
+
+    if (!localStorage.getItem(KEY)) show("login");
+    else api("me").then((me) => { $("me-name").textContent = me.name; show("main"); loadOrders(); loadProducts(); })
+      .catch((err) => { if (!$("step-denied").hidden || !$("step-login").hidden) return; toLogin("เชื่อมต่อไม่ได้: " + err.message); });
+  </script>
+</body>
+</html>
