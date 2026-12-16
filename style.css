@@ -160,3 +160,12 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .otable td small { display: block; color: var(--muted); }
 .tscroll { overflow-x: auto; }
 @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+/* 🧪 กล่องทดลองคำสั่งในหลังบ้าน */
+.testbox { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: #0a1a30; border: 1px dashed var(--line-2); }
+.testbox p { margin: 4px 0 10px; font-size: .9rem; }
+.testrow { display: flex; gap: 10px; }
+.testrow input { margin-top: 0; }
+.testrow .btn { flex: none; }
+.testout { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: #040d1a; border: 1px solid #2a4a6c; color: #d6e9f8;
+  font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+.testout.ok { border-color: #45c25a88; } .testout.bad { border-color: #ff6b6b88; color: #ffc9c9; }

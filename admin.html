@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="admin">
   <div class="snow" aria-hidden="true"></div>
@@ -88,8 +88,16 @@
           <label>รายละเอียด / สิทธิ์ (บรรทัดละข้อ)<textarea name="perks" rows="5" maxlength="1500"></textarea></label>
           <label>คำสั่งในเกม (บรรทัดละคำสั่ง ไม่ต้องใส่ / · ใช้ <b>{ign}</b> แทนชื่อผู้ซื้อ)
             <textarea name="commands" rows="3" placeholder="crate key give {ign} rare 1"></textarea>
-            <small>ยศใช้ <b>frostgrant {ign} &lt;ยศ&gt;</b> (ได้ยศแม้ยังไม่เคยเข้าเซิร์ฟ) · ของอื่นบอทรันทุกบรรทัดผ่าน RCON ตามลำดับ</small>
+            <small>ยศใช้ <b>frostgrant {ign} &lt;ยศ&gt;</b> (ได้ยศแม้ยังไม่เคยเข้าเซิร์ฟ) · คีย์ใช้ <b>crate givekey {ign} &lt;กล่อง&gt; 1</b> · ของอื่นบอทรันทุกบรรทัดผ่าน RCON ตามลำดับ<br>
+              สุ่ม 1 อย่าง (เช่นบอส): <b>random: คำสั่ง A | คำสั่ง B | คำสั่ง C</b> บอทสุ่มรันแค่ 1 คำสั่งต่อการซื้อ</small>
           </label>
+          <!-- 🧪 ทดลอง: รันคำสั่งในช่องด้านบนในเซิร์ฟจริงทันที (ยังไม่ต้องบันทึก) แล้วโชว์ข้อความที่เซิร์ฟตอบ -->
+          <div class="testbox">
+            <b>🧪 ทดลองคำสั่งก่อนเปิดขาย</b>
+            <p class="muted">รันคำสั่งในช่องด้านบนในเซิร์ฟจริงทันที (ไม่ต้องจ่าย ไม่ต้องบันทึกก่อน) ใช้ชื่อในเกมของตัวเอง แล้วดูข้อความที่เซิร์ฟตอบกลับ</p>
+            <div class="testrow"><input name="testIgn" maxlength="17" autocomplete="off" placeholder="ชื่อในเกมที่ใช้ทดลอง"><button class="btn sm" id="p-test" type="button">🧪 ทดลองเลย</button></div>
+            <pre class="testout" id="p-testout" hidden></pre>
+          </div>
           <div class="grid2">
             <label>รูปสินค้า (ไม่ใส่ก็ได้)<input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>
             <label>ลำดับ<input name="sort" type="number" step="1" value="0"></label>
@@ -129,7 +137,7 @@
     const baht = (n) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 }) + " บาท";
     const CATS = { rank: "👑 ยศ", key: "🗝️ คีย์", item: "🎒 ไอเทม", other: "✨ อื่น ๆ" };
     const ST = { pending: "⏳ รอบอท", granted: "✅ ได้ของ", queued: "🕒 รอเข้าเกม", rejected: "❌ ไม่ผ่าน" };
-    const MODE = { slip: "", manual: "🎁 ทีมงานให้", resend: "🔁 ส่งซ้ำ" };
+    const MODE = { slip: "", manual: "🎁 ทีมงานให้", resend: "🔁 ส่งซ้ำ", test: "🧪 ทดลอง" };
     const steps = ["login", "denied", "main"];
     const show = (s) => steps.forEach((x) => ($("step-" + x).hidden = x !== s));
     const toLogin = (msg = "") => { localStorage.removeItem(KEY); $("login-err").textContent = msg; show("login"); };
@@ -180,7 +188,7 @@
             ...(MODE[o.mode] ? [el("small", null, `${MODE[o.mode]} โดย ${o.by_name || "-"}${o.note ? " · " + o.note : ""}`)] : []));
           const st = el("td"); st.append(el("span", "pill " + o.status, ST[o.status] ?? o.status), ...(o.reason ? [el("small", null, o.reason)] : []));
           const act = el("td");
-          if (o.status !== "pending" && !(o.status === "rejected" && o.mode === "slip")) act.append(btn("btn sm ghost", "🔁 ส่งซ้ำ", async (e) => {
+          if (o.mode !== "test" && o.status !== "pending" && !(o.status === "rejected" && o.mode === "slip")) act.append(btn("btn sm ghost", "🔁 ส่งซ้ำ", async (e) => {
             if (!confirm(`ส่ง ${o.product_name} ให้ ${o.ign} อีกครั้ง? (บอทรันคำสั่งในเกมซ้ำ)`)) return;
             e.target.disabled = true;
             try { await api("resend", { id: o.id }); loadOrders(); } catch (err) { $("o-err").textContent = err.message; e.target.disabled = false; }
@@ -214,10 +222,31 @@
       $("p-title").textContent = p ? "แก้สินค้า: " + p.name : "เพิ่มสินค้าใหม่";
       for (const k of ["id", "cat", "name", "price", "tag", "color", "perks", "commands", "sort"]) if (p) pf.elements[k].value = p[k];
       pf.elements.id.readOnly = !!p; pf.elements.hidden.checked = !!p?.hidden;
+      pf.elements.testIgn.value = localStorage.getItem("frostTestIgn") ?? ""; $("p-testout").hidden = true;
       if (p?.has_image) Object.assign($("p-preview"), { src: `${API}/frost/img/${p.id}?v=${p.updated_at}`, hidden: false });
       pf.hidden = false; pf.scrollIntoView({ block: "start", behavior: "smooth" });
     }
     $("p-new").onclick = () => edit(null);
+    // 🧪 ทดลอง: ส่งเข้าคิวแบบ test แล้วรอบอท (ดึงคิวทุก ~10 วิ) ถามผลทุก 2 วิ นานสุด 60 วิ
+    $("p-test").onclick = async () => {
+      const out = $("p-testout"), b = $("p-test");
+      out.hidden = false; out.className = "testout"; out.textContent = "⏳ ส่งให้บอทแล้ว รอเซิร์ฟตอบ…";
+      b.disabled = true;
+      try {
+        localStorage.setItem("frostTestIgn", pf.elements.testIgn.value.trim());
+        const { id } = await api("test", { commands: pf.elements.commands.value, ign: pf.elements.testIgn.value, name: pf.elements.name.value });
+        for (let i = 0; i < 30; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const o = await api("order?id=" + id);
+          if (o.status === "pending") continue;
+          out.className = "testout " + (o.status === "rejected" ? "bad" : "ok");
+          out.textContent = (o.status === "rejected" ? "❌ " : "✅ รันแล้ว เข้าเกมไปดูผลได้เลย\n\n") + (o.reason || "");
+          return;
+        }
+        out.textContent = "⏳ บอทยังไม่ตอบใน 1 นาที (บอทบน VPS อาจปิดอยู่ หรือยังไม่ได้อัปเดตบอทตัวใหม่) ดูผลทีหลังได้ในแท็บรายการขาย";
+      } catch (err) { out.className = "testout bad"; out.textContent = "❌ " + err.message; }
+      finally { b.disabled = false; }
+    };
     $("p-cancel").onclick = () => (pf.hidden = true);
     pf.elements.image.onchange = () => { const f = pf.elements.image.files[0]; if (f) Object.assign($("p-preview"), { src: URL.createObjectURL(f), hidden: false }); };
     // รูปสินค้า: ย่อกว้างไม่เกิน 800px เป็น webp ก่อนส่ง (เก็บใน D1 ได้ ไม่หนักหน้าร้าน)
