@@ -11,10 +11,12 @@
   <meta name="theme-color" content="#061426">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preconnect" href="https://phuakphi-api.phuakphi.workers.dev" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/kanit-400-thai.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/kanit-400-latin.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
+  <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -34,7 +36,7 @@
     <button class="btn sm" id="login-top" type="button" hidden>ล็อกอิน</button>
   </header>
   <main>
-    <section class="hero2">
+    <section class="hero2" id="hero">
       <div>
         <h1>ร้านค้า FROST SMP</h1>
         <p class="sub">เลือกยศหรือไอเทม สแกนจ่ายพร้อมเพย์ แล้วส่งสลิป ของเข้าตัวละครในเกมเองภายในไม่กี่วินาที</p>
@@ -135,32 +137,45 @@
     // ราคาอัปเกรดของตัวเอง: null = มียศนี้หรือสูงกว่าอยู่แล้ว (สูตรเดียวกับ frostPriceFor ใน worker.js ซึ่งเช็กซ้ำทุกครั้ง)
     const myPrice = (p) => (p.cat !== "rank" || !own ? p.price : own.price >= p.price ? null : Math.max(1, Math.round((p.price - own.price) * 100) / 100));
 
-    // เปลี่ยนขั้น: กล่องเดิมจางออก กล่องใหม่ลอยขึ้น
-    let leaveT;
-    const show = (step) => {
-      clearTimeout(leaveT);
-      const all = ["shop", "login", "pay", "done"], cur = all.find((s) => !$("step-" + s).hidden);
-      const swap = () => {
-        all.forEach((s) => { $("step-" + s).classList.remove("leaving"); $("step-" + s).hidden = s !== step; });
-        $("step-" + step).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      };
-      if (!cur || cur === step || matchMedia("(prefers-reduced-motion: reduce)").matches) return swap();
-      $("step-" + cur).classList.add("leaving");
-      leaveT = setTimeout(swap, 220);
+    // เปลี่ยนหน้า/หมวด: เบราว์เซอร์ไล่ภาพเก่า→ใหม่ให้เอง (View Transitions) เครื่องที่ไม่รองรับ = เปลี่ยนทันที
+    const smooth = (fn) => {
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+      document.startViewTransition(fn).ready.catch(() => {}); // โดนข้าม (แท็บซ่อน/กดรัว) = fn ยังทำงานครบ
+    };
+    let step = "shop", shopY = 0; // shopY = จำที่เลื่อนไว้ กดกลับแล้วอยู่ที่เดิม
+    const show = (to) => {
+      if (to === step) return;
+      if (step === "shop") shopY = scrollY;
+      step = to;
+      smooth(() => {
+        for (const s of ["shop", "login", "pay", "done"]) $("step-" + s).hidden = s !== to;
+        $("hero").hidden = to !== "shop"; scrollTo({ top: to === "shop" ? shopY : 0, behavior: "instant" });
+      });
     };
     document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => { stopLink(); show("shop"); }));
 
     // ---- สินค้า: โชว์ของที่จำไว้ในเครื่องทันที แล้วค่อยอัปเดตจาก API (เปิดหน้าไม่ต้องรอเน็ต) ----
     let products = [], cat = "";
     try { products = JSON.parse(localStorage.getItem("frostProducts") || "[]"); } catch {}
-    const skeleton = () => $("ranks").replaceChildren(...Array.from({ length: 3 }, () => el("article", "rank sk")));
+    const skeleton = () => $("ranks").replaceChildren(...Array.from({ length: 4 }, (_, i) => el("article", "rank sk" + (i ? "" : " wide"))));
+    // ตัวละครใต้ป้ายยศ: ล็อกอินด้วยตัวละคร = สกินตัวเอง นอกนั้น = Steve
+    const figure = () => {
+      const img = el("img", "char"); img.alt = ""; img.onerror = () => { img.onerror = null; img.src = "steve.webp"; };
+      img.src = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "body/$1/240") : "steve.webp"; return img;
+    };
+    // รูปสินค้าหมวดยศกว้างพอเป็นแบนเนอร์ไหม จำผลไว้ ไม่ต้องโหลดรูปที่ไม่ได้ใช้ทุกครั้ง
+    let wideImg = {}; try { wideImg = JSON.parse(localStorage.getItem("frostWide") || "{}"); } catch {}
+    let drawn = "";
     const renderShop = () => {
+      const now = JSON.stringify([products, cat, me?.name, me?.avatar, own === undefined ? 0 : own]);
+      if (now === drawn) return; // ข้อมูลเดิม = ไม่วาดซ้ำ (การ์ดไม่กระพริบ)
+      $("ranks").classList.toggle("first", !drawn); drawn = now; // ลอยขึ้นทีละใบเฉพาะครั้งแรก
       const cats = Object.keys(CATS).filter((c) => products.some((p) => p.cat === c));
       if (!cats.includes(cat)) cat = cats[0] ?? "";
       $("cats").hidden = cats.length < 2;
       $("cats").replaceChildren(...cats.map((c) => {
-        const b = el("button", "cat" + (c === cat ? " on" : ""), `${CATS[c][0]} ${CATS[c][1]}`); b.type = "button"; b.setAttribute("aria-pressed", c === cat);
-        b.onclick = () => { cat = c; renderShop(); }; return b;
+        const b = el("button", "cat" + (c === cat ? " on" : ""), CATS[c][1]); b.type = "button"; b.setAttribute("aria-pressed", c === cat);
+        b.onclick = () => smooth(() => { cat = c; renderShop(); $("cats").querySelector(".on").focus({ preventScroll: true }); }); return b;
       }));
       const hint = cat !== "rank" || own !== null ? "" : isMc() ? "มียศในเกมแล้วแต่ราคาไม่ลด? เข้าเซิร์ฟ 1 ครั้ง แล้วรีเฟรชหน้านี้" : "มียศอยู่แล้ว? ล็อกอินด้วยตัวละครในเกม จ่ายแค่ส่วนต่าง";
       $("up-hint").hidden = !hint; $("up-hint").replaceChildren(hint);
@@ -169,13 +184,16 @@
         const c = el("article", `rank ${p.color}${i === 0 && list.length % 3 === 1 ? " wide" : ""}`); c.style.setProperty("--i", i);
         const top = el("div", "banner"), body = el("div", "rank-body");
         const plate = () => { const n = el("div", "plate"); n.append(el("b", null, p.name), " " + (me?.name ?? "ชื่อของคุณ")); return n; }; // ป้ายชื่อเหนือหัวในเกม
-        if (p.has_image) { const img = el("img"); img.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+        const src = `${API}/frost/img/${p.id}?v=${p.updated_at}`;
+        if (p.cat === "rank" && !(p.has_image && wideImg[src])) { // ยศที่ใส่แค่โลโก้ร้าน = โชว์ป้ายชื่อ + ตัวละคร (ใส่แบนเนอร์แนวนอนเมื่อไหร่ก็ขึ้นรูป)
+          top.classList.add("stage"); top.append(plate(), figure());
+          if (p.has_image && !(src in wideImg)) { const t = new Image(); t.fetchPriority = "low"; t.onload = () => { wideImg[src] = t.naturalWidth >= t.naturalHeight * 2; localStorage.setItem("frostWide", JSON.stringify(wideImg)); if (wideImg[src]) { top.classList.remove("stage"); t.alt = ""; top.replaceChildren(t); } }; t.src = src; }
+        } else if (p.has_image) { const img = el("img"); img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
           // รูปกว้าง (แบนเนอร์) = เต็มกรอบ · รูปเล็ก/สี่เหลี่ยม = โชว์ทั้งรูป ไม่ถูกตัด + รูปพิกเซลไม่เบลอ
           img.onload = () => { const wide = img.naturalWidth >= img.naturalHeight * 2;
-            if (!wide && p.cat === "rank") return img.replaceWith(plate()); // ยศที่ใส่แค่โลโก้ร้าน = โชว์ป้ายชื่อแทน (ใส่แบนเนอร์แนวนอนเมื่อไหร่ก็ขึ้นรูป)
             if (!wide) img.classList.add("fit"); if (img.naturalWidth <= 256) img.classList.add("px"); };
           top.append(img); }
-        else top.append(p.cat === "rank" ? plate() : el("span", "banner-ico", CATS[p.cat]?.[0] ?? "❄"));
+        else top.append(el("span", "banner-ico", CATS[p.cat]?.[0] ?? "❄"));
         body.append(el("h3", null, p.name));
         if (p.tag) body.append(el("p", "tag", p.tag));
         const mine = myPrice(p), pay = mine ?? p.price, up = mine != null && mine < p.price; // up = ราคาอัปเกรด / mine null = มีแล้ว
@@ -208,10 +226,13 @@
       points = n; showUsePoints();
       $("me-points").textContent = $("points-num").textContent = n == null ? "… พ้อย" : `${baht(n)} พ้อย`;
     };
-    const setMe = (u) => {
-      me = u; own = isMc() ? undefined : null; setPoints(null); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
+    // จำบัญชีล่าสุดไว้ในเครื่อง เปิดหน้ามาเห็นชื่อ/พ้อย/ราคาอัปเกรดทันที แล้วเช็กกับ API ตามหลัง (ราคาจริง API คิดซ้ำทุกครั้ง)
+    const remember = () => (me ? localStorage.setItem("frostMe", JSON.stringify({ me, points, own })) : localStorage.removeItem("frostMe"));
+    const setMe = (u, saved) => {
+      const same = !!u && me?.id === u.id;
+      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
       if (u) {
-        $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; loadOrders();
+        $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; if (!same) loadOrders();
         const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายชิ้นที่กดไว้
         if (p && !location.hash) { sessionStorage.removeItem("frostBuy"); buy(p); }
       }
@@ -228,11 +249,10 @@
     if (m) {
       history.replaceState(null, "", location.pathname + location.search);
       if (m[1]) { $("login-err").textContent = m[2] === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ"; show("login"); }
-      else if (/^[0-9a-f]{64}$/.test(m[2])) localStorage.setItem(KEY, m[2]);
+      else if (/^[0-9a-f]{64}$/.test(m[2])) { localStorage.setItem(KEY, m[2]); localStorage.removeItem("frostMe"); }
     }
     $("login").onclick = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + location.pathname); };
     const loadMe = () => fetch(API + "/auth/me", { headers: authed() }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
-    if (localStorage.getItem(KEY)) loadMe(); else setMe(null);
 
     // ล็อกอินด้วยตัวละครในเกม: ขอโค้ด → ผู้เล่นพิมพ์ /web <โค้ด> → ถามผลทุก 2 วิ
     let linkT = null;
@@ -400,7 +420,7 @@
       }
       $("done-body").textContent = "รับรายการแล้ว แต่บอทยังไม่ได้ทำ (บอทอาจปิดอยู่) ไม่ต้องส่งซ้ำ บอทจะทำให้เองเมื่อออนไลน์ ดูผลได้ที่ \"รายการของฉัน\" ถ้านานผิดปกติเปิดตั๋วในดิสได้เลย";
     };
-    const getOrders = () => fetch(API + "/frost/my", { headers: authed() }).then((r) => (r.ok ? r.json() : { orders: [] })).then((j) => { if (me && j.points != null) { setPoints(j.points); setOwn(j.own ?? null); } return j.orders; }).catch(() => []);
+    const getOrders = () => fetch(API + "/frost/my", { headers: authed() }).then((r) => (r.ok ? r.json() : { orders: [] })).then((j) => { if (me && j.points != null) { setPoints(j.points); setOwn(j.own ?? null); remember(); } return j.orders; }).catch(() => []);
     const loadOrders = async () => {
       const list = await getOrders();
       $("history").hidden = !list.length;
@@ -412,6 +432,12 @@
         return li;
       }));
     };
+
+    // เริ่ม: ไว้ท้ายสุดเพราะใช้ทุกอย่างข้างบน
+    if (localStorage.getItem(KEY)) {
+      try { const s = JSON.parse(localStorage.getItem("frostMe")); if (s?.me?.id) setMe(s.me, s); } catch {}
+      loadMe();
+    } else setMe(null);
   </script>
 </body>
 </html>
