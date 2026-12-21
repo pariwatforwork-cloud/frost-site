@@ -198,7 +198,7 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .rank:hover .banner img { transform: scale(1.05); }
 .banner-ico { font-size: 3rem; filter: drop-shadow(0 6px 14px #0008); }
 .rank .pic { display: none; }
-.rank .btn { margin-top: auto; }
+.rank .btn { margin-top: auto; width: auto; } /* กว้างเต็มการ์ดลบขอบ 18px ไม่ล้นขวา */
 /* โครงการ์ดตอนยังโหลดสินค้า */
 .rank.sk { height: 360px; background: linear-gradient(100deg, #0d2240 30%, #15305a 50%, #0d2240 70%) 0 0/300% 100%; animation: shimmer 1.4s linear infinite; border-color: transparent; }
 @keyframes shimmer { to { background-position: -150% 0; } }
