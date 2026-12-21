@@ -335,3 +335,36 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 @media (max-width: 640px) { .logins { grid-template-columns: 1fr; } .code code { font-size: 1.3rem; } }
 @media (max-width: 480px) { .topbar { gap: 8px; padding-block: 10px; } .brand { font-size: 1.15rem; gap: 8px; } .brand img { width: 40px; height: 40px; } .me summary { gap: 8px; padding-right: 12px; } .me summary img { width: 34px; height: 34px; } .me summary b { max-width: 84px; font-size: .95rem; } }
 @media (prefers-reduced-motion: reduce) { .first .rank, .rank.sk, .badge::before, .stage::before, .sky::before, .sky::after, .shop .snow, .shop .snow::after, .new, .new::before, .new::after { animation: none; } .rank:hover, .rank:hover .char { transform: none; } }
+
+/* ประวัติในเมนูโปรไฟล์ */
+.history { margin-top: 14px; text-align: left; }
+.history summary, .shop .me-menu .history summary { display: flex; justify-content: center; padding: 9px 14px; border-radius: 10px; background: #1b3a62; border: 0; color: var(--ice-2); font-weight: 600; }
+.me .history summary::after { margin-left: 10px; }
+.history .orders { margin-top: 10px; max-height: min(300px, 40vh); overflow-y: auto; overscroll-behavior: contain; }
+.history .orders li { flex-wrap: wrap; gap: 4px 10px; padding: 10px 12px; }
+.history .orders b { font-size: .95rem; }
+.history .orders time { flex-basis: 100%; padding-left: 34px; font-size: .8rem; }
+
+/* ของสุ่ม: วงล้อแนวนอน + กล่องยืนยัน (--h = สีประจำแบบ) */
+.tile { flex: none; display: grid; justify-items: center; align-content: center; gap: 6px; border-radius: 10px; background: linear-gradient(#142c52, hsl(var(--h) 45% 26%)); border-bottom: 4px solid hsl(var(--h) 85% 68%); }
+.tile img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; }
+.tile b { font-size: .92rem; font-weight: 600; white-space: nowrap; }
+.wheel { position: relative; overflow: hidden; height: 168px; margin: 4px 0 20px; border-radius: 14px; background: #071630; border: 2px solid var(--line-2); }
+.wheel::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #071630, transparent 22% 78%, #071630); }
+.wheel::after { content: ""; position: absolute; z-index: 2; inset: 0 auto 0 50%; width: 4px; margin-left: -2px; background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+.reel { position: absolute; left: 50%; top: 10px; bottom: 10px; display: flex; will-change: transform; }
+.reel .tile { width: 132px; border-left: 3px solid #071630; border-right: 3px solid #071630; transition: opacity .4s; }
+.wheel.won .tile:not(.win) { opacity: .3; }
+.wheel.won::after { opacity: .35; }
+.win img { animation: win .6s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes win { from { transform: scale(.7); } to { transform: scale(1.2); } }
+.spin-note { margin: 0 0 14px; color: var(--gold); font-weight: 600; }
+.ask { width: min(480px, calc(100vw - 32px)); padding: 24px; border-radius: 18px; border: 1px solid var(--line-2); background: #0d2140; color: var(--text); box-shadow: var(--shadow); text-align: center; }
+.ask::backdrop { background: #020a16cc; }
+.ask h2 { margin: 0 0 14px; color: var(--ice-2); }
+.ask-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ask-list .tile { width: 124px; padding: 10px 4px; }
+.ask-list .tile img { width: 44px; height: 44px; }
+.ask p { margin: 16px 0 18px; }
+.ask-btns { display: flex; gap: 10px; }
+.ask-btns .btn { flex: 1; }

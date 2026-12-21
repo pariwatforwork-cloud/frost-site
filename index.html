@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -30,6 +30,10 @@
         <div class="num" id="points-num"></div>
         <p>เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้านได้ ซื้อด้วยเงินได้คืน 5%</p>
         <button class="btn wide" id="topup" type="button">เติมพ้อย</button>
+        <details class="history" id="history" hidden>
+          <summary>รายการของฉัน</summary>
+          <ul class="orders" id="orders"></ul>
+        </details>
         <button class="link" id="logout" type="button">ออกจากระบบ</button>
       </div>
     </details>
@@ -50,10 +54,6 @@
       <p class="err center" id="shop-err" role="alert"></p>
       <p class="up-hint" id="up-hint" hidden></p>
       <div class="ranks" id="ranks"></div>
-      <section class="card" id="history" hidden>
-        <h2>🧾 รายการของฉัน</h2>
-        <ul class="orders" id="orders"></ul>
-      </section>
     </section>
 
     <!-- ล็อกอิน 2 ทาง: ตัวละครในเกม (โค้ด) / Discord -->
@@ -96,6 +96,7 @@
             <input name="ign" maxlength="17" required autocomplete="off" placeholder="เช่น Steve_123">
             <small>มือถือ/Bedrock ใส่ <b>.</b> นำหน้า เช่น <b>.Steve</b> · ซื้อให้เพื่อนก็เปลี่ยนชื่อได้</small>
           </label>
+          <p class="spin-note" id="spin-note" hidden></p>
           <div class="use-points" id="use-points" hidden>
             <p id="use-points-text"></p>
             <button class="btn" id="use-points-btn" type="button"></button>
@@ -113,12 +114,23 @@
 
     <!-- ผล -->
     <section class="card center" id="step-done" hidden>
+      <div class="wheel" id="wheel" aria-hidden="true" hidden><div class="reel" id="reel"></div></div>
       <div class="big" id="done-icon">⏳</div>
-      <h2 id="done-title">กำลังตรวจสลิป…</h2>
+      <h2 id="done-title" aria-live="polite">กำลังตรวจสลิป…</h2>
       <p id="done-body" class="muted"></p>
       <button class="btn" id="again" type="button">กลับหน้าร้าน</button>
     </section>
   </main>
+  <!-- เตือน 1 ครั้งก่อนสุ่ม -->
+  <dialog class="ask" id="spin-ask" aria-labelledby="ask-title">
+    <form method="dialog">
+      <h2 id="ask-title">ยืนยันการสุ่ม?</h2>
+      <ul class="ask-list" id="ask-list"></ul>
+      <p id="ask-text"></p>
+      <div class="ask-btns"><button class="btn ghost" value="">ยกเลิก</button><button class="btn" value="go">สุ่มเลย</button></div>
+    </form>
+  </dialog>
+
   <footer>❄ FROST SMP · <a href="https://discord.gg/RZrUN4Gtfd" target="_blank" rel="noopener">Discord</a> · มีปัญหาเปิดตั๋วในดิสได้เลย</footer>
 
   <script>
@@ -238,7 +250,7 @@
         const price = el("p", "price"); if (up) { const s = el("s", null, baht(p.price)); s.title = "ราคาเต็ม"; price.append(s); }
         price.append(el("b", null, baht(pay)), " บาท"); if (p.cat === "rank") price.append(up ? ` อัปเกรดจาก ${own.label}` : " ถาวร"); if (mine == null) price.append(el("span", "have", "มีแล้ว")); else if (earn(pay)) price.append(el("span", "earn", `ได้คืน ${baht(earn(pay))} พ้อย`));
         const ul = el("ul", "perks"); ul.append(...p.perks.split("\n").filter(Boolean).map((t) => el("li", null, t)));
-        const b = el("button", "btn wide" + (mine == null ? " gift" : ""), mine == null ? `ซื้อ ${p.name} ให้เพื่อน` : (up ? "อัปเกรดเป็น " : "ซื้อ ") + p.name); b.type = "button"; b.onclick = () => buy(p);
+        const b = el("button", "btn wide" + (mine == null ? " gift" : ""), mine == null ? `ซื้อ ${p.name} ให้เพื่อน` : (up ? "อัปเกรดเป็น " : p.spins ? "" : "ซื้อ ") + p.name); b.type = "button"; b.onclick = () => buy(p);
         body.append(price, ul, b); c.append(top, body);
         return c;
       }));
@@ -258,7 +270,7 @@
       const cost = chosen && Math.ceil(chosen.pay), on = !!chosen && chosen.id !== TOPUP && chosen.pay != null && points != null;
       $("use-points").hidden = !on; if (!on) return;
       $("use-points-text").textContent = points >= cost ? `คุณมี ${baht(points)} พ้อย ใช้ซื้อชิ้นนี้ได้เลย ไม่ต้องโอน` : `คุณมี ${baht(points)} พ้อย ขาดอีก ${baht(cost - points)} พ้อย`;
-      $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อยซื้อ`; $("use-points-btn").hidden = points < cost;
+      $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อย${chosen.spins ? "สุ่ม" : "ซื้อ"}`; $("use-points-btn").hidden = points < cost;
     };
     const setPoints = (n) => {
       points = n; showUsePoints();
@@ -369,6 +381,7 @@
       $("amount-row").hidden = !topup; $("ign-row").hidden = topup;
       $("step-last").textContent = topup ? "ระบบเช็กสลิปแล้วเพิ่มพ้อยเข้าบัญชีนี้" : "ระบบเช็กสลิปแล้วส่งของในเกมเอง";
       $("send").textContent = sendText();
+      $("spin-note").hidden = !p.spins; if (p.spins) $("spin-note").textContent = `สุ่มได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน เลือกแบบเองไม่ได้`;
       $("pay-earn").hidden = !topup; showUsePoints();
       const form = $("step-pay");
       if (own && myPrice(p) == null) { if (form.ign.value.toLowerCase() === own.name.toLowerCase()) form.ign.value = ""; }
@@ -376,7 +389,7 @@
       $("pay-err").textContent = ""; show("pay");
       if (topup) setAmount(); else { clearTimeout(amountT); refreshPay(); }
     };
-    const sendText = () => (chosen?.id === TOPUP ? "ส่งสลิป เติมพ้อย" : "ส่งสลิป รับของ");
+    const sendText = () => (chosen?.id === TOPUP ? "ส่งสลิป เติมพ้อย" : chosen?.spins ? "ส่งสลิป แล้วสุ่ม" : "ส่งสลิป รับของ");
     $("again").onclick = () => { show("shop"); loadOrders(); };
 
     const form = $("step-pay");
@@ -398,16 +411,49 @@
       if (/^(?=.{3,16}$).?[A-Za-z0-9_]+$/.test(ign)) return ign;
       form.ign.focus(); $("pay-err").textContent = "ชื่อในเกมใช้ได้แค่อังกฤษ ตัวเลข _ ยาว 3-16 ตัว (มือถือใส่ . นำหน้า)";
     };
+    // ---- ของสุ่ม: API สุ่มไว้แล้วตอนสร้างออเดอร์ วงล้อวิ่งรอจนของเข้าเกม แล้วค่อยหยุดที่ชื่อที่ API บอก (o.won) ----
+    const REPS = 5; // แถบ = ชุดสับไพ่ชุดเดิมต่อกัน 5 รอบ (วิ่งวนในรอบ 2 แล้วไปหยุดในรอบ 3-5)
+    let spin = null; // { labels: ชื่อเรียงตามแถบ, len: จำนวนช่องต่อรอบ, run: แอนิเมชันที่กำลังวิ่ง }
+    const book = (p, i) => { const img = el("img"); img.alt = ""; if (p.has_image) img.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; img.style.filter = `hue-rotate(${Math.round(i * 360 / p.spins.length)}deg)`; return img; };
+    const tile = (tag, p, i) => { const t = el(tag, "tile"); t.style.setProperty("--h", Math.round(i * 360 / p.spins.length)); t.append(book(p, i), el("b", null, p.spins[i])); return t; };
+    const askSpin = (ign, cost) => new Promise((ok) => {
+      const p = chosen, d = $("spin-ask"); if (!p.spins) return ok(true);
+      $("ask-list").replaceChildren(...p.spins.map((_, i) => tile("li", p, i)));
+      $("ask-text").textContent = `ใช้${cost === "สลิปนี้" ? "" : " "}${cost} สุ่ม 1 ครั้ง ได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน ส่งให้ ${ign} ในเกม กดแล้วยกเลิกหรือเปลี่ยนแบบไม่ได้`;
+      d.returnValue = ""; d.onclose = () => ok(d.returnValue === "go"); d.showModal();
+    });
+    const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const spinStart = (p) => {
+      if (calm()) return;
+      const one = Array.from({ length: p.spins.length * Math.ceil(20 / p.spins.length) }, (_, i) => i % p.spins.length);
+      for (let i = one.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [one[i], one[k]] = [one[k], one[i]]; }
+      const all = Array.from({ length: REPS }, () => one).flat();
+      $("reel").replaceChildren(...all.map((i) => tile("div", p, i)));
+      $("wheel").hidden = false; $("wheel").classList.remove("won"); $("done-icon").hidden = true; $("done-title").textContent = "กำลังสุ่ม…";
+      spin = { labels: all.map((i) => p.spins[i]), len: one.length };
+      spin.run = $("reel").animate([{ transform: `translateX(${-100 / REPS}%)` }, { transform: `translateX(${-200 / REPS}%)` }], { duration: one.length * 110, iterations: Infinity });
+    };
+    // ผลมาแล้ว: ชะลอจากจุดที่วิ่งอยู่ไปหยุดที่ช่องของจริง · ไม่มีวงล้อ/ออกจากหน้านี้ไปแล้ว = โชว์ผลเลย
+    const spinEnd = async (o) => {
+      const s = spin, reel = $("reel"); if (!s || !o.won || step !== "done") return done(o);
+      const n = s.labels.length, from = -new DOMMatrix(getComputedStyle(reel).transform).m41 / reel.offsetWidth * n;
+      const at = s.labels.indexOf(o.won, Math.ceil(from + s.len * 1.5)); if (at < 0) return done(o);
+      const to = `translateX(${-(at + .5 + (Math.random() - .5) * .7) / n * 100}%)`;
+      $("again").hidden = true; s.run.cancel(); reel.style.transform = to;
+      await reel.animate([{ transform: `translateX(${-from / n * 100}%)` }, { transform: to }], { duration: 6500, easing: "cubic-bezier(.12,.7,.12,1)" }).finished.catch(() => {});
+      reel.children[at].classList.add("win"); $("wheel").classList.add("won"); $("again").hidden = false;
+      $("done-title").textContent = statusOf(o)[1]; $("done-body").textContent = doneText(o);
+    };
     const relogin = () => { localStorage.removeItem(KEY); setMe(null); sessionStorage.setItem("frostBuy", chosen.id); $("login-err").textContent = "ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ"; show("login"); };
     $("use-points-btn").onclick = async () => {
-      const ign = readIgn(), b = $("use-points-btn"); if (!ign) return;
+      const ign = readIgn(), b = $("use-points-btn"); if (!ign || !(await askSpin(ign, `${baht(Math.ceil(chosen.pay))} พ้อย`))) return;
       $("pay-err").textContent = ""; b.disabled = true;
       try {
         const r = await fetch(API + "/frost/points/buy", { method: "POST", headers: { ...authed(), "Content-Type": "application/json" }, body: JSON.stringify({ product: chosen.id, ign, price: chosen.pay }) });
         const j = await r.json().catch(() => ({}));
         if (j.login) return relogin();
         if (!r.ok) throw new Error(j.error ?? "ซื้อไม่สำเร็จ ลองใหม่อีกทีนะ");
-        done({ status: "pending", mode: "points", ign, product_name: chosen.name }); waitFor(j.id);
+        done({ status: "pending", mode: "points", ign, product_name: chosen.name }); if (chosen.spins) spinStart(chosen); waitFor(j.id);
       } catch (err) { $("pay-err").textContent = "❌ " + (err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้ ดูที่ \"รายการของฉัน\" ก่อนกดซื้อซ้ำนะ" : err.message); loadOrders(); }
       finally { b.disabled = false; }
     };
@@ -417,6 +463,7 @@
       if (!ign || chosen.pay == null) return;
       if (topup && !topupOk(Number(form.amount.value))) { form.amount.focus(); return ($("pay-err").textContent = `เติมขั้นต่ำ ${TOPUP_MIN} บาท ใส่เป็นจำนวนเต็ม`); }
       if (!f) return ($("pay-err").textContent = "แนบรูปสลิปด้วยนะ");
+      if (!(await askSpin(ign, "สลิปนี้"))) return;
       $("pay-err").textContent = ""; $("send").disabled = true; $("send").textContent = "⏳ กำลังส่งสลิป…";
       try {
         const body = new FormData();
@@ -426,15 +473,15 @@
         if (j.login) return relogin();
         if (!r.ok) throw new Error(j.error ?? "ส่งไม่สำเร็จ ลองใหม่อีกทีนะ");
         form.slip.value = ""; $("slip-preview").hidden = true;
-        done({ status: "pending", mode: topup ? "topup" : "slip", ign, product_name: chosen.name }); waitFor(j.id);
+        done({ status: "pending", mode: topup ? "topup" : "slip", ign, product_name: chosen.name }); if (chosen.spins) spinStart(chosen); waitFor(j.id);
       } catch (err) { $("pay-err").textContent = "❌ " + (err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้ ลองใหม่อีกทีนะ" : err.message); }
       finally { $("send").disabled = chosen.pay == null; $("send").textContent = sendText(); }
     };
 
-    const statusOf = (o) => o.mode === "points" && o.status === "pending" ? ["⏳", "กำลังส่งของ"] : o.mode === "points" && o.status === "rejected" ? ["↩️", "ส่งของไม่สำเร็จ คืนพ้อยแล้ว"]
+    const statusOf = (o) => o.won ? ["🎁", `ได้ ${o.won}!`] : o.mode === "points" && o.status === "pending" ? ["⏳", "กำลังส่งของ"] : o.mode === "points" && o.status === "rejected" ? ["↩️", "ส่งของไม่สำเร็จ คืนพ้อยแล้ว"]
       : o.mode === "topup" && ["granted", "queued"].includes(o.status) ? ["✅", "เติมพ้อยแล้ว"] : STATUS[o.status] ?? ["❔", o.status];
     const doneText = (o) => {
-      const r = o.product_name || o.rank;
+      const r = o.won || o.product_name || o.rank;
       if (o.mode === "topup") return o.status === "pending" ? "ได้รับสลิปแล้ว กำลังตรวจ รอสักครู่นะ (ไม่ต้องส่งซ้ำ)" : o.status === "rejected" ? o.reason || "สลิปไม่ผ่าน" : `ได้ ${baht(o.points)} พ้อย เข้าบัญชีแล้ว เอาไปซื้อของในร้านได้เลย`;
       if (o.mode === "points" && o.status === "pending") return `ใช้พ้อยแล้ว กำลังส่ง ${r} ให้ ${o.ign} ในเกม รอสักครู่นะ`;
       if (o.mode === "points" && o.status === "rejected") return `คืนพ้อยให้ครบแล้ว · ${o.reason || "ส่งของไม่สำเร็จ"}`;
@@ -446,17 +493,22 @@
     const done = (o) => {
       const [icon, title] = statusOf(o);
       $("done-icon").textContent = icon; $("done-title").textContent = title; $("done-body").textContent = doneText(o);
+      if (spin) { spin.run.cancel(); spin = null; } $("wheel").hidden = true; $("done-icon").hidden = false;
       $("done-icon").classList.toggle("spin", o.status === "pending");
       show("done");
     };
     // รอบอทตรวจสลิป (บอทดึงคิวทุก ~10 วิ) ถามผลทุก 3 วิ นานสุด 2 นาที
+    let waiting = 0; // ออเดอร์ล่าสุดเท่านั้นที่เปลี่ยนหน้าผล อันก่อนหน้าดูได้ใน "รายการของฉัน"
     const waitFor = async (id) => {
+      waiting = id;
       for (let i = 0; i < 40; i++) {
         await new Promise((r) => setTimeout(r, 3000));
         const o = (await getOrders()).find((x) => x.id === id);
-        if (o && o.status !== "pending") return done(o);
+        if (waiting !== id) return;
+        if (o && o.status !== "pending") return spinEnd(o);
       }
-      $("done-body").textContent = "รับรายการแล้ว แต่บอทยังไม่ได้ทำ (บอทอาจปิดอยู่) ไม่ต้องส่งซ้ำ บอทจะทำให้เองเมื่อออนไลน์ ดูผลได้ที่ \"รายการของฉัน\" ถ้านานผิดปกติเปิดตั๋วในดิสได้เลย";
+      if (spin) { spin.run.cancel(); spin = null; $("wheel").hidden = true; $("done-icon").hidden = false; $("done-title").textContent = "รอบอทส่งของ"; }
+      $("done-body").textContent = "รับรายการแล้ว แต่บอทยังไม่ได้ทำ (บอทอาจปิดอยู่) ไม่ต้องส่งซ้ำ บอทจะทำให้เองเมื่อออนไลน์ ดูผลได้ที่ \"รายการของฉัน\" ในปุ่มโปรไฟล์ ถ้านานผิดปกติเปิดตั๋วในดิสได้เลย";
     };
     const getOrders = () => fetch(API + "/frost/my", { headers: authed() }).then((r) => (r.ok ? r.json() : { orders: [] })).then((j) => { if (me && j.points != null) { setPoints(j.points); setOwn(j.own ?? null); remember(); } return j.orders; }).catch(() => []);
     const loadOrders = async () => {

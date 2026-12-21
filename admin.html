@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>หลังบ้านร้าน FROST SMP</title>
   <link rel="icon" type="image/png" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="admin">
   <div class="snow" aria-hidden="true"></div>
@@ -86,7 +86,8 @@
           <label>คำสั่งในเกม (บรรทัดละคำสั่ง ไม่ต้องใส่ / · ใช้ <b>{ign}</b> แทนชื่อผู้ซื้อ)
             <textarea name="commands" rows="3" placeholder="crate key give {ign} rare 1"></textarea>
             <small>ยศใช้ <b>frostgrant {ign} &lt;ยศ&gt;</b> (ได้ยศแม้ยังไม่เคยเข้าเซิร์ฟ) · คีย์ใช้ <b>crate givekey {ign} &lt;กล่อง&gt; 1</b> · ของอื่นบอทรันทุกบรรทัดผ่าน RCON ตามลำดับ<br>
-              สุ่ม 1 อย่าง (เช่นบอส): <b>random: คำสั่ง A | คำสั่ง B | คำสั่ง C</b> บอทสุ่มรันแค่ 1 คำสั่งต่อการซื้อ</small>
+              สุ่ม 1 อย่าง (เช่นบอส): <b>random: คำสั่ง A | คำสั่ง B | คำสั่ง C</b> สุ่มรันแค่ 1 คำสั่งต่อการซื้อ<br>
+              อยากได้วงล้อสุ่มในเว็บ ใส่ชื่อให้ครบทุกตัว: <b>random: ชื่อ A =&gt; คำสั่ง A | ชื่อ B =&gt; คำสั่ง B</b></small>
           </label>
           <!-- 🧪 ทดลอง: รันคำสั่งในช่องด้านบนในเซิร์ฟจริงทันที (ยังไม่ต้องบันทึก) แล้วโชว์ข้อความที่เซิร์ฟตอบ -->
           <div class="testbox">
@@ -183,7 +184,7 @@
           const tr = el("tr");
           const who = el("td"); who.append(el("b", null, o.product_name || o.rank), el("small", null, `${o.ign} · ${o.user_name || o.user_id}`),
             ...(MODE[o.mode] ? [el("small", null, `${MODE[o.mode]}${["topup", "points"].includes(o.mode) ? "" : ` โดย ${o.by_name || "-"}`}${o.note ? " · " + o.note : ""}`)] : []));
-          const st = el("td"); st.append(el("span", "pill " + o.status, ST[o.status] ?? o.status), ...(o.reason ? [el("small", null, o.reason)] : []));
+          const st = el("td"); st.append(el("span", "pill " + o.status, ST[o.status] ?? o.status), ...(o.won ? [el("small", null, "🎁 สุ่มได้ " + o.won)] : []), ...(o.reason ? [el("small", null, o.reason)] : []));
           const act = el("td");
           if (!["test", "topup"].includes(o.mode) && o.status !== "pending" && !(o.status === "rejected" && ["slip", "points"].includes(o.mode))) act.append(btn("btn sm ghost", "🔁 ส่งซ้ำ", async (e) => {
             if (!confirm(`ส่ง ${o.product_name} ให้ ${o.ign} อีกครั้ง? (บอทรันคำสั่งในเกมซ้ำ)`)) return;
