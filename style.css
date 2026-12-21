@@ -225,11 +225,11 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .hero2 .sub { width: fit-content; margin: 26px auto 0; padding: 8px 20px; max-width: 30em; border-radius: 12px; background: #06142be0; color: #fff; font-size: 1.2rem; font-weight: 600; line-height: 1.6; text-wrap: balance; }
 .hero2 .sub span { display: inline-block; } /* ไม่ตัดบรรทัดกลางวลีไทย */
 
-.shop .cats { justify-content: flex-start; gap: 24px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
-.shop .cat { padding: 8px 2px 12px; position: relative; border: 0; border-radius: 0; margin-bottom: -1px; background: none; font-size: 1.08rem; transform: none; }
+.shop .cats { justify-content: flex-start; gap: 8px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+.shop .cat { padding: 14px clamp(12px, 3vw, 26px) 16px; position: relative; border: 0; border-radius: 12px 12px 0 0; margin-bottom: -1px; background: none; font-size: clamp(1.2rem, 4vw, 1.45rem); transform: none; }
 .shop #shop-err:empty { display: none; }
-.shop .cat.on { color: #fff; }
-.shop .cat.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--ice); }
+.shop .cat.on { color: #fff; background: #7fd4ff1f; }
+.shop .cat.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 3px 3px 0 0; background: var(--ice); }
 
 /* การ์ดสินค้า: สีประจำใบ (--c) */
 .ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 28px; }
