@@ -234,6 +234,13 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 /* ป้ายชื่อเหนือหัวแบบในเกม */
 .plate { max-width: 88%; padding: 5px 14px; background: #0009; font: 700 1.25rem/1.5 var(--display); color: #fff; text-shadow: 2px 2px 0 #0008; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plate b { color: var(--c); }
+/* รูปยศจากเซิร์ฟ: 12 เฟรม เฟรมละ 0.1 วิ เท่าในเกม · สีชื่อ = สีใน TAB */
+.plate.in-game { --s: 32px; display: flex; align-items: center; gap: 8px; padding-left: 8px; }
+.plate.in-game span { overflow: hidden; text-overflow: ellipsis; background: linear-gradient(90deg, var(--n1), var(--n2)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.badge { flex: none; width: var(--s); height: var(--s); background: url(badges.webp) 0 calc(var(--row) * -1 * var(--s)) / calc(var(--s) * 12) auto; image-rendering: pixelated; animation: badge 1.2s steps(12) infinite; }
+@keyframes badge { to { background-position-x: calc(var(--s) * -12); } }
+.b-aurora { --row: 0; --n1: #ffc2e5; --n2: #7ff0e0; } .b-frost { --row: 1; --n1: #c8f4ff; --n2: #1fa8f0; }
+.b-cute { --row: 2; --n1: #ffd6ec; --n2: #ff4fa8; } .b-smpplus { --row: 3; --n1: #fff3b0; --n2: #ffa000; }
 .rank-body { flex: 1; display: flex; flex-direction: column; padding: 18px 20px 20px; }
 .rank h3 { margin: 0; font: 700 1.65rem/1.25 var(--display); color: color-mix(in srgb, var(--c) 85%, #fff); }
 .rank .tag { margin: 2px 0 0; color: #b5cbe0; font-size: .95rem; }
@@ -255,6 +262,7 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
   .rank.wide .banner img:not(.fit) { position: static; }
   .rank.wide .banner img.fit { max-height: 300px; }
   .rank.wide .plate { font-size: 1.9rem; margin-top: 30px; }
+  .rank.wide .plate.in-game { --s: 48px; gap: 12px; }
   .rank.wide .banner .char { width: 216px; height: calc(100% - 104px); max-height: 288px; }
   .rank.wide .rank-body { padding: 26px 30px 28px; }
   .rank.wide h3 { font-size: 2.3rem; }
@@ -286,4 +294,4 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 @media (max-width: 820px) { .hero2 { padding: 30px 0 26px; } }
 @media (max-width: 640px) { .logins { grid-template-columns: 1fr; } .code code { font-size: 1.3rem; } }
 @media (max-width: 480px) { .topbar { gap: 8px; padding-block: 10px; } .brand { font-size: 1.15rem; gap: 8px; } .brand img { width: 40px; height: 40px; } .me summary { gap: 8px; padding-right: 12px; } .me summary img { width: 34px; height: 34px; } .me summary b { max-width: 84px; font-size: .95rem; } }
-@media (prefers-reduced-motion: reduce) { .first .rank, .rank.sk { animation: none; } .rank:hover, .rank:hover .char { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .first .rank, .rank.sk, .badge { animation: none; } .rank:hover, .rank:hover .char { transform: none; } }
