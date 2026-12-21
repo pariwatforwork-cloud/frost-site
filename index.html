@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -91,9 +91,9 @@
             <input name="amount" type="number" inputmode="numeric" min="10" max="100000" step="1">
             <small>ขั้นต่ำ 10 บาท · QR เปลี่ยนตามยอดที่ใส่</small>
           </label>
-          <label id="ign-row">ชื่อในเกม Minecraft
+          <label id="ign-row"><span id="ign-label"></span>
             <input name="ign" maxlength="17" required autocomplete="off" placeholder="เช่น Steve_123">
-            <small>มือถือ/Bedrock ใส่ <b>.</b> นำหน้า เช่น <b>.Steve</b> · ซื้อให้เพื่อนก็เปลี่ยนชื่อได้</small>
+            <small>มือถือ/Bedrock ใส่ <b>.</b> นำหน้า เช่น <b>.Steve</b> · <span id="ign-hint"></span></small>
           </label>
           <p class="spin-note" id="spin-note" hidden></p>
           <div class="use-points" id="use-points" hidden>
@@ -249,8 +249,9 @@
         const price = el("p", "price"); if (up) { const s = el("s", null, baht(p.price)); s.title = "ราคาเต็ม"; price.append(s); }
         price.append(el("b", null, baht(Math.ceil(pay))), " พ้อย"); if (p.cat === "rank") price.append(up ? ` อัปเกรดจาก ${own.label}` : " ถาวร"); if (mine == null) price.append(el("span", "have", "มีแล้ว"));
         const ul = el("ul", "perks"); ul.append(...p.perks.split("\n").filter(Boolean).map((t) => el("li", null, t)));
-        const b = el("button", "btn wide" + (mine == null ? " gift" : ""), mine == null ? `ซื้อ ${p.name} ให้เพื่อน` : (up ? "อัปเกรดเป็น " : p.spins ? "" : "ซื้อ ") + p.name); b.type = "button"; b.onclick = () => buy(p);
-        body.append(price, ul, b); c.append(top, body);
+        const b = el("button", "btn", (up ? "อัปเกรดเป็น " : p.spins ? "" : "ซื้อ ") + p.name), g = el("button", "btn gift", mine == null ? `🎁 ส่ง ${p.name} ให้เพื่อน` : "🎁 ส่งให้เพื่อน"), btns = el("div", "buy-btns");
+        b.type = g.type = "button"; b.onclick = () => pick(p, false); g.onclick = () => pick(p, true); if (mine != null) btns.append(b); btns.append(g);
+        body.append(price, ul, btns); c.append(top, body);
         return c;
       }));
     };
@@ -258,8 +259,7 @@
     fetch(API + "/frost/products").then((r) => r.json()).then((j) => {
       products = j.products ?? []; localStorage.setItem("frostProducts", JSON.stringify(products));
       $("shop-err").textContent = products.length ? "" : "ยังไม่มีสินค้าเปิดขาย"; renderShop();
-      const want = sessionStorage.getItem("frostBuy"); // ล็อกอินแล้ว = ไปหน้าจ่ายของชิ้นที่กดไว้ต่อเลย
-      if (want && me) { sessionStorage.removeItem("frostBuy"); const p = products.find((x) => x.id === want); if (p) buy(p); }
+      if (me) { resumeBuy(); sessionStorage.removeItem("frostBuy"); }
     }).catch(() => { if (!products.length) $("shop-err").textContent = "โหลดสินค้าไม่ได้ ลองรีเฟรชหน้านะ"; });
 
     // ---- ล็อกอิน ----
@@ -271,7 +271,7 @@
       const cost = chosen.pay == null ? null : Math.ceil(chosen.pay), ready = cost != null && points != null, short = cost - points;
       need = Math.max(TOPUP_MIN, short);
       $("use-points-text").textContent = cost == null ? chosen.note ?? "" : !ready ? "กำลังเช็กพ้อย…" : short <= 0 ? `คุณมี ${baht(points)} พ้อย ซื้อแล้วเหลือ ${baht(points - cost)} พ้อย` : `คุณมี ${baht(points)} พ้อย ขาดอีก ${baht(short)} พ้อย`;
-      $("use-points-btn").hidden = !ready || short > 0; $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อย${chosen.spins ? "สุ่ม" : "ซื้อ"}`;
+      $("use-points-btn").hidden = !ready || short > 0; $("use-points-btn").textContent = chosen.gift ? `ใช้ ${baht(cost)} พ้อย${chosen.spins ? "สุ่ม" : "ส่ง"}ให้${$("step-pay").ign.value.trim() ? " " + $("step-pay").ign.value.trim() : "เพื่อน"}` : `ใช้ ${baht(cost)} พ้อย${chosen.spins ? "สุ่ม" : "ซื้อ"}`;
       $("need-topup").hidden = !ready || short <= 0; $("need-topup").textContent = `เติมพ้อย ${baht(need)} บาท`;
     };
     const setPoints = (n) => {
@@ -285,8 +285,7 @@
       me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = $("topup").hidden = !u; $("login-top").hidden = !!u;
       if (u) {
         $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; if (!same) loadOrders();
-        const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // ล็อกอินแล้ว = ไปหน้าจ่ายชิ้นที่กดไว้
-        if (p && !location.hash) { sessionStorage.removeItem("frostBuy"); buy(p); }
+        if (!location.hash) resumeBuy();
       }
       else $("history").hidden = true;
     };
@@ -362,6 +361,10 @@
     const refreshPay = () => {
       if (!chosen || chosen.id === TOPUP || !me) return;
       const p = chosen, ign = $("step-pay").ign.value.trim().replace(/\s+/g, "_").toLowerCase();
+      if (p.gift) { // ของขวัญ = ราคาเต็ม ส่งให้ตัวเองไม่ได้
+        const mine = ign === me.name.toLowerCase(); p.pay = mine ? null : p.price; p.note = mine ? "นี่คือชื่อของคุณเอง ใส่ชื่อเพื่อนนะ" : "";
+        $("pay-title").textContent = `🎁 ส่ง ${p.name} ให้เพื่อน · ${baht(Math.ceil(p.price))} พ้อย`; return showUsePoints();
+      }
       const wait = p.cat === "rank" && own === undefined, self = p.cat === "rank" && own && ign === own.name.toLowerCase();
       const pay = wait ? null : self ? myPrice(p) : p.price, note = wait ? "กำลังเช็กยศที่มีอยู่…" : pay == null ? `${own.name} มียศ ${own.label} อยู่แล้ว ใส่ชื่อเพื่อนเพื่อซื้อให้เพื่อน` : "";
       if (p.pay === pay && p.note === note) return;
@@ -371,16 +374,27 @@
     };
     $("step-pay").ign.oninput = refreshPay;
     const setOwn = (o) => { const was = JSON.stringify(own); own = o; if (JSON.stringify(o) !== was) { renderShop(); refreshPay(); } };
+    // จำของที่กดไว้ระหว่างล็อกอิน ("!" ต่อท้าย = ส่งเป็นของขวัญ) ล็อกอินแล้วไปหน้าจ่ายต่อเลย
+    const keepBuy = (p) => sessionStorage.setItem("frostBuy", p.id + (p.gift ? "!" : ""));
+    const resumeBuy = () => {
+      const want = sessionStorage.getItem("frostBuy") ?? "", p = products.find((x) => x.id === want.replace("!", ""));
+      if (p) { sessionStorage.removeItem("frostBuy"); buy({ ...p, gift: want.endsWith("!") }); }
+    };
+    // กดจากการ์ด: เริ่มชื่อผู้รับใหม่ทุกครั้ง ชื่อเพื่อนจากรอบก่อนไม่ค้างมาตอนซื้อให้ตัวเอง
+    const pick = (p, gift) => { $("step-pay").ign.value = ""; buy({ ...p, gift }); };
     const buy = async (p) => {
-      if (!me) { sessionStorage.setItem("frostBuy", p.id); $("mclink").hidden = true; return show("login"); }
+      if (!me) { keepBuy(p); $("mclink").hidden = true; return show("login"); }
       chosen = { ...p, pay: undefined };
       const topup = p.id === TOPUP;
       $("pay-title").textContent = p.name;
       document.querySelectorAll("[data-topup]").forEach((e) => (e.hidden = !topup)); $("ign-row").hidden = topup;
+      $("ign-label").textContent = p.gift ? "ชื่อเพื่อนในเกม Minecraft" : "ชื่อในเกม Minecraft";
+      $("ign-hint").textContent = p.gift ? "เช็กชื่อให้ถูก ส่งแล้วเปลี่ยนคนรับไม่ได้" : "ซื้อให้เพื่อนก็เปลี่ยนชื่อได้";
       $("spin-note").hidden = !p.spins; if (p.spins) $("spin-note").textContent = `สุ่มได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน เลือกแบบเองไม่ได้`;
       showUsePoints();
       const form = $("step-pay");
-      if (own && myPrice(p) == null) { if (form.ign.value.toLowerCase() === own.name.toLowerCase()) form.ign.value = ""; }
+      if (p.gift) { if (form.ign.value.toLowerCase() === me.name.toLowerCase()) form.ign.value = ""; }
+      else if (own && myPrice(p) == null) { if (form.ign.value.toLowerCase() === own.name.toLowerCase()) form.ign.value = ""; }
       else if (isMc() && !form.ign.value) form.ign.value = me.name;
       $("pay-err").textContent = ""; show("pay");
       if (topup) setAmount(); else { clearTimeout(amountT); refreshPay(); }
@@ -459,7 +473,7 @@
       reel.children[at].classList.add("win"); $("wheel").classList.add("won"); $("again").hidden = false;
       $("done-title").textContent = statusOf(o)[1]; $("done-body").textContent = doneText(o);
     };
-    const relogin = () => { localStorage.removeItem(KEY); setMe(null); sessionStorage.setItem("frostBuy", chosen.id); $("login-err").textContent = "ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ"; show("login"); };
+    const relogin = () => { localStorage.removeItem(KEY); setMe(null); keepBuy(chosen); $("login-err").textContent = "ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ"; show("login"); };
     $("use-points-btn").onclick = async () => {
       const ign = readIgn(), b = $("use-points-btn"); if (!ign || !(await askSpin(ign, `${baht(Math.ceil(chosen.pay))} พ้อย`))) return;
       $("pay-err").textContent = ""; b.disabled = true;
