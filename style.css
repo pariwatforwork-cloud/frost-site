@@ -158,25 +158,27 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
     radial-gradient(38% 60% at 18% 0%, #3ad6c455, transparent 70%), radial-gradient(42% 70% at 52% -8%, #4aa8ff66, transparent 70%),
     radial-gradient(36% 62% at 86% 0%, #9a7bff55, transparent 70%), linear-gradient(#0d2b4d, transparent);
   -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
-.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 10px max(16px, calc((100vw - 1088px) / 2));
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 14px max(16px, calc((100vw - 1088px) / 2));
   background: #071327; border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-family: var(--display); }
-.brand img { border-radius: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font: 700 1.5rem/1.2 var(--display); }
+.brand img { width: 48px; height: 48px; border-radius: 10px; }
 .topbar .me, .topbar #login-top { margin-left: auto; }
-.me { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: #ffffff0d; border: 1px solid var(--line); }
-.me img { border-radius: 50%; background: #123; image-rendering: pixelated; }
-.me b { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+.me { display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; border-radius: 999px; background: #ffffff0d; border: 1px solid var(--line); }
+.me img { width: 40px; height: 40px; border-radius: 50%; background: #123; image-rendering: pixelated; }
+.me b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.08rem; }
+.topbar .link { font-size: 1rem; }
+.topbar .btn { padding: 9px 20px; font-size: 1.05rem; }
 
-.hero2 { display: grid; grid-template-columns: 1fr 340px; align-items: center; gap: 40px; padding: 52px 0 40px; }
+.hero2 { display: grid; grid-template-columns: 1fr 440px; align-items: center; gap: 40px; padding: 52px 0 40px; }
 .hero2 h1 { margin: 0; font: 700 clamp(2.1rem, 5.4vw, 3.5rem)/1.15 var(--display); color: #fff; text-wrap: balance; }
 .hero2 .sub { margin: 14px 0 0; max-width: 34em; color: #c3d8ea; font-size: 1.05rem; }
 /* กล่องพ้อย: มุมตัดแบบก้อนน้ำแข็ง */
-.points { padding: 20px 24px 22px; background: linear-gradient(160deg, #d9f4ff, #8fd0ff); color: #06264a;
+.points { padding: 28px 34px 30px; background: linear-gradient(160deg, #d9f4ff, #8fd0ff); color: #06264a;
   clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
-.points h2 { margin: 0; font-size: 1rem; font-weight: 600; }
-.points .num { margin: 2px 0 4px; font: 700 3rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.points .num small { font-size: 1.1rem; }
-.points p { margin: 0; font-size: .95rem; }
+.points h2 { margin: 0; font-size: 1.3rem; font-weight: 600; }
+.points .num { margin: 2px 0 4px; font: 700 clamp(3.4rem, 6vw, 4.6rem)/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.points .num small { font-size: 1.6rem; }
+.points p { margin: 0; font-size: 1.12rem; }
 .points .btn { margin-top: 12px; background: #06264a; border-color: #06264a; color: #fff; box-shadow: none; }
 
 .shop .cats { justify-content: flex-start; gap: 24px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
@@ -238,7 +240,7 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .mclink p { margin: 4px 0; }
 .code { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }
 .code code { font: 700 1.6rem ui-monospace, Consolas, monospace; letter-spacing: .08em; color: #fff; padding: 6px 16px; border-radius: 10px; background: #0d2240; border: 1px solid var(--line-2); }
-@media (max-width: 820px) { .hero2 { grid-template-columns: 1fr; gap: 22px; padding: 30px 0 26px; } }
+@media (max-width: 900px) { .points { padding: 22px 24px 24px; } .hero2 { grid-template-columns: 1fr; gap: 22px; padding: 30px 0 26px; } }
 @media (max-width: 640px) { .logins { grid-template-columns: 1fr; } .code code { font-size: 1.3rem; } }
-@media (max-width: 480px) { .topbar { gap: 8px; } .me b { max-width: 110px; } }
+@media (max-width: 480px) { .points p { font-size: 1rem; } .topbar { gap: 8px; padding-block: 10px; } .brand { font-size: 1.15rem; gap: 8px; } .brand img { width: 40px; height: 40px; } .me { gap: 8px; padding-right: 12px; } .me img { width: 32px; height: 32px; } .me b { max-width: 84px; font-size: .95rem; } }
 @media (prefers-reduced-motion: reduce) { .rank, .rank.sk { animation: none; } .rank:hover { transform: none; } }
