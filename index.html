@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -56,14 +56,13 @@
       <div class="ranks" id="ranks"></div>
     </section>
 
-    <!-- ล็อกอิน 2 ทาง: ตัวละครในเกม (โค้ด) / Discord -->
+    <!-- ล็อกอินด้วยตัวละครในเกม (โค้ด) -->
     <section class="card center" id="step-login" hidden>
       <button class="link back" type="button" data-back>← กลับหน้าร้าน</button>
-      <h2>ล็อกอินก่อนซื้อ</h2>
-      <p class="muted">เลือกได้ 1 ทาง ใช้ไว้ยืนยันคนซื้อ และดูรายการที่ซื้อไว้</p>
+      <h2>ล็อกอิน</h2>
+      <p class="muted">ใช้ตัวละครในเกมยืนยันคนซื้อ และดูรายการที่ซื้อไว้</p>
       <div class="logins">
         <button class="login-opt mc" id="login-mc" type="button"><span>🎮</span><b>ล็อกอินด้วยตัวละครในเกม</b><small>พิมพ์โค้ดในเซิร์ฟ · ไม่ต้องกรอกชื่อตอนซื้อ</small></button>
-        <button class="login-opt dc" id="login" type="button"><span>💬</span><b>ล็อกอินด้วย Discord</b><small>ใช้บัญชี Discord</small></button>
       </div>
       <div class="mclink" id="mclink" hidden>
         <p>เข้าเซิร์ฟ FROST SMP แล้วพิมพ์ในแชท</p>
@@ -145,7 +144,7 @@
     const earn = (n) => Math.floor(n / 20); // ซื้อด้วยเงินได้คืน 5% (ยอดจริงคิดที่ API)
     const authed = () => ({ Authorization: "Bearer " + localStorage.getItem(KEY) });
     let me = null;
-    // ยศที่ตัวละครที่ล็อกอินมีอยู่ { name, id, label, price } · null = ไม่มี/ล็อกอินด้วย Discord · undefined = ยังไม่รู้ (กำลังโหลด)
+    // ยศที่ตัวละครที่ล็อกอินมีอยู่ { name, id, label, price } · null = ไม่มี · undefined = ยังไม่รู้ (กำลังโหลด)
     let own = null;
     const isMc = () => !!me?.id?.startsWith("mc:");
     // ราคาอัปเกรดของตัวเอง: null = มียศนี้หรือสูงกว่าอยู่แล้ว (สูตรเดียวกับ frostPriceFor ใน worker.js ซึ่งเช็กซ้ำทุกครั้ง)
@@ -259,7 +258,7 @@
     fetch(API + "/frost/products").then((r) => r.json()).then((j) => {
       products = j.products ?? []; localStorage.setItem("frostProducts", JSON.stringify(products));
       $("shop-err").textContent = products.length ? "" : "ยังไม่มีสินค้าเปิดขาย"; renderShop();
-      const want = sessionStorage.getItem("frostBuy"); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายของชิ้นที่กดไว้ต่อเลย
+      const want = sessionStorage.getItem("frostBuy"); // ล็อกอินแล้ว = ไปหน้าจ่ายของชิ้นที่กดไว้ต่อเลย
       if (want && me) { sessionStorage.removeItem("frostBuy"); const p = products.find((x) => x.id === want); if (p) buy(p); }
     }).catch(() => { if (!products.length) $("shop-err").textContent = "โหลดสินค้าไม่ได้ ลองรีเฟรชหน้านะ"; });
 
@@ -283,7 +282,7 @@
       me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
       if (u) {
         $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; if (!same) loadOrders();
-        const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายชิ้นที่กดไว้
+        const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // ล็อกอินแล้ว = ไปหน้าจ่ายชิ้นที่กดไว้
         if (p && !location.hash) { sessionStorage.removeItem("frostBuy"); buy(p); }
       }
       else $("history").hidden = true;
@@ -295,14 +294,9 @@
       closeMenu(); fetch(API + "/auth/logout", { method: "POST", headers: authed() }).catch(() => {}); localStorage.removeItem(KEY); setMe(null); };
     $("logout").onclick = logout;
     $("login-top").onclick = () => show("login");
-    const m = location.hash.match(/^#login(-error)?=([^&]*)/); // กลับมาจาก Discord: session อยู่หลัง # แล้วลบออกจากแถบที่อยู่ทันที
-    if (m) {
-      history.replaceState(null, "", location.pathname + location.search);
-      if (m[1]) { $("login-err").textContent = m[2] === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ"; show("login"); }
-      else if (/^[0-9a-f]{64}$/.test(m[2])) { localStorage.setItem(KEY, m[2]); localStorage.removeItem("frostMe"); }
-    }
-    $("login").onclick = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + location.pathname); };
-    const loadMe = () => fetch(API + "/auth/me", { headers: authed() }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
+    const toAdmin = location.hash === "#admin"; // มาจากปุ่มล็อกอินของหลังบ้าน = ล็อกอินเสร็จแล้วกลับไป admin.html
+    if (toAdmin) show("login");
+    const loadMe = () => fetch(API + "/auth/me", { headers: authed() }).then((r) => (r.ok ? r.json() : null)).then((u) => setMe(u?.id?.startsWith("mc:") ? u : null)).catch(() => setMe(null));
 
     // ล็อกอินด้วยตัวละครในเกม: ขอโค้ด → ผู้เล่นพิมพ์ /web <โค้ด> → ถามผลทุก 2 วิ
     let linkT = null;
@@ -317,6 +311,7 @@
           const j = await fetch(`${API}/frost/link/poll?poll=${r.poll}`).then((x) => x.json()).catch(() => ({ pending: true }));
           if (j.token) {
             localStorage.setItem(KEY, j.token); $("mc-status").textContent = "✅ ล็อกอินแล้ว";
+            if (toAdmin) return location.replace("admin.html");
             const resume = sessionStorage.getItem("frostBuy"); // setMe พาไปหน้าจ่ายของชิ้นที่กดไว้ให้เอง
             await loadMe(); $("mclink").hidden = true;
             if (!resume) show("shop");
