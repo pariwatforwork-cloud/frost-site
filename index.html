@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -164,7 +164,7 @@
     // ตัวละครใต้ป้ายยศ: ล็อกอินด้วยตัวละคร = สกินตัวเอง นอกนั้น = Steve
     const figure = () => {
       const img = el("img", "char"); img.alt = ""; img.onerror = () => { img.onerror = null; img.src = "steve.webp"; };
-      img.src = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "body/$1/240") : "steve.webp"; return img;
+      img.src = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "player/$1/240") : "steve.webp"; return img;
     };
     // ป้ายชื่อเหนือหัวแบบในเกม: [รูปยศ] ชื่อไล่สี · ยศที่ยังไม่มีรูปใน badges.webp = ตัวหนังสือชื่อยศ
     const plate = (id, label) => {
