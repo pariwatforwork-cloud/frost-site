@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -41,6 +41,8 @@
         <h1>ร้านค้า FROST SMP</h1>
         <p class="sub">เลือกยศหรือไอเทม สแกนจ่ายพร้อมเพย์ แล้วส่งสลิป ของเข้าตัวละครในเกมเองภายในไม่กี่วินาที</p>
       </div>
+      <div class="scene" aria-hidden="true"></div>
+      <div class="hero-me" id="hero-me" aria-hidden="true"></div>
     </section>
 
     <!-- ร้าน: ดูได้ไม่ต้องล็อกอิน -->
@@ -164,6 +166,20 @@
       const img = el("img", "char"); img.alt = ""; img.onerror = () => { img.onerror = null; img.src = "steve.webp"; };
       img.src = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "body/$1/240") : "steve.webp"; return img;
     };
+    // ป้ายชื่อเหนือหัวแบบในเกม: [รูปยศ] ชื่อไล่สี · ยศที่ยังไม่มีรูปใน badges.webp = ตัวหนังสือชื่อยศ
+    const plate = (id, label) => {
+      const n = el("div", "plate"), name = me?.name ?? "ชื่อของคุณ";
+      if (BADGES.includes(id)) { n.classList.add("in-game", "b-" + id); n.append(el("i", "badge"), el("span", null, name)); }
+      else n.append(el("b", null, label), " " + name);
+      return n;
+    };
+    // ตัวละครในหัวเว็บ: ยืนบนหิมะ ป้ายยศสลับไปเรื่อย ๆ (สลับด้วย CSS)
+    let heroOf;
+    const drawHero = () => {
+      const now = (me?.name ?? "") + (me?.avatar ?? ""); if (now === heroOf) return; heroOf = now;
+      $("hero-me").replaceChildren(...BADGES.map((id, i) => { const n = plate(id); n.style.setProperty("--i", BADGES.length - i); return n; }), figure());
+    };
+    drawHero();
     // รูปสินค้าหมวดยศกว้างพอเป็นแบนเนอร์ไหม จำผลไว้ ไม่ต้องโหลดรูปที่ไม่ได้ใช้ทุกครั้ง
     let wideImg = {}; try { wideImg = JSON.parse(localStorage.getItem("frostWide") || "{}"); } catch {}
     let drawn = "";
@@ -184,15 +200,9 @@
       $("ranks").replaceChildren(...products.filter((p) => p.cat === cat).map((p, i, list) => {
         const c = el("article", `rank ${p.color}${i === 0 && list.length % 3 === 1 ? " wide" : ""}`); c.style.setProperty("--i", i);
         const top = el("div", "banner"), body = el("div", "rank-body");
-        const plate = () => { // ป้ายชื่อเหนือหัวแบบในเกม: [รูปยศ] ชื่อไล่สี · ยศที่ยังไม่มีรูปใน badges.webp = ตัวหนังสือชื่อยศ
-          const n = el("div", "plate"), name = me?.name ?? "ชื่อของคุณ";
-          if (BADGES.includes(p.id)) { n.classList.add("in-game", "b-" + p.id); n.append(el("i", "badge"), el("span", null, name)); }
-          else n.append(el("b", null, p.name), " " + name);
-          return n;
-        };
         const src = `${API}/frost/img/${p.id}?v=${p.updated_at}`;
         if (p.cat === "rank" && !(p.has_image && wideImg[src])) { // ยศที่ใส่แค่โลโก้ร้าน = โชว์ป้ายชื่อ + ตัวละคร (ใส่แบนเนอร์แนวนอนเมื่อไหร่ก็ขึ้นรูป)
-          top.classList.add("stage"); top.append(plate(), figure());
+          top.classList.add("stage"); top.append(plate(p.id, p.name), figure());
           if (p.has_image && !(src in wideImg)) { const t = new Image(); t.fetchPriority = "low"; t.onload = () => { wideImg[src] = t.naturalWidth >= t.naturalHeight * 2; localStorage.setItem("frostWide", JSON.stringify(wideImg)); if (wideImg[src]) { top.classList.remove("stage"); t.alt = ""; top.replaceChildren(t); } }; t.src = src; }
         } else if (p.has_image) { const img = el("img"); img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
           // รูปกว้าง (แบนเนอร์) = เต็มกรอบ · รูปเล็ก/สี่เหลี่ยม = โชว์ทั้งรูป ไม่ถูกตัด + รูปพิกเซลไม่เบลอ
@@ -236,7 +246,7 @@
     const remember = () => (me ? localStorage.setItem("frostMe", JSON.stringify({ me, points, own })) : localStorage.removeItem("frostMe"));
     const setMe = (u, saved) => {
       const same = !!u && me?.id === u.id;
-      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
+      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); drawHero(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
       if (u) {
         $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; if (!same) loadOrders();
         const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายชิ้นที่กดไว้
