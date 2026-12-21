@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -162,9 +162,37 @@
     try { products = JSON.parse(localStorage.getItem("frostProducts") || "[]"); } catch {}
     const skeleton = () => $("ranks").replaceChildren(...Array.from({ length: 4 }, (_, i) => el("article", "rank sk" + (i ? "" : " wide"))));
     // ตัวละครใต้ป้ายยศ: ล็อกอินด้วยตัวละคร = สกินตัวเอง นอกนั้น = Steve
+    // วาดตัวละครหน้าตรงจากไฟล์สกินเอง: รองรับแขนเรียว ครบทั้ง 2 ชั้น ชั้นนอกนูน+มีเงา (รูปสำเร็จของ mc-heads แบน และแขนเรียวผิด)
+    const drawSkin = (skin) => {
+      const S = 24, old = skin.height < 64, cv = el("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
+      g.drawImage(skin, 0, 0); const slim = !old && g.getImageData(54, 20, 1, 1).data[3] === 0, a = slim ? 3 : 4;
+      cv.width = 17 * S; cv.height = 32.75 * S;
+      const layer = (u, v, w, hh, x, y, grow, dark, flip) => { // u,v = มุมในไฟล์สกิน · x,y = ตำแหน่งบนตัว · grow = นูนออกกี่พิกเซล
+        const t = el("canvas"), c = t.getContext("2d"); t.width = (w + grow * 2) * S; t.height = (hh + grow * 2) * S; c.imageSmoothingEnabled = false;
+        if (flip) { c.translate(t.width, 0); c.scale(-1, 1); }
+        c.drawImage(skin, u, v, w, hh, 0, 0, t.width, t.height);
+        c.globalCompositeOperation = "source-atop"; c.fillStyle = `rgb(20 24 60 / ${dark})`; c.fillRect(0, 0, t.width, t.height);
+        g.shadowColor = "rgb(16 20 60 / .5)"; g.shadowBlur = S * .7; g.shadowOffsetY = S * .3;
+        g.drawImage(t, (x + .5 - grow) * S, (y + .5 - grow) * S);
+      };
+      const part = (u, v, u2, v2, w, hh, x, y, grow, dark, flip) => { layer(u, v, w, hh, x, y, 0, dark, flip); if (u2 != null) layer(u2, v2, w, hh, x, y, grow, dark, flip); };
+      const two = (x, y) => (old ? [null, null] : [x, y]);
+      part(4, 20, ...two(4, 36), 4, 12, 4, 20, .25, .1);
+      old ? part(4, 20, null, null, 4, 12, 8, 20, 0, .1, true) : part(20, 52, 4, 52, 4, 12, 8, 20, .25, .1);
+      part(44, 20, ...two(44, 36), a, 12, 4 - a, 8, .25, .08);
+      old ? part(44, 20, null, null, 4, 12, 12, 8, 0, .08, true) : part(36, 52, 52, 52, a, 12, 12, 8, .25, .08);
+      part(20, 20, ...two(20, 36), 8, 12, 4, 8, .25, .04);
+      part(8, 8, 40, 8, 8, 8, 4, 0, .5, 0);
+      return cv.toDataURL();
+    };
+    const drawn3d = {}; // วาดครั้งเดียวต่อสกิน ใช้ซ้ำทุกการ์ด
+    const front = (url) => (drawn3d[url] ??= new Promise((ok, no) => {
+      const s = new Image(); s.crossOrigin = "anonymous"; s.onload = () => { try { ok(drawSkin(s)); } catch (e) { no(e); } }; s.onerror = no; s.src = url;
+    }));
     const figure = () => {
-      const img = el("img", "char"); img.alt = ""; img.onerror = () => { img.onerror = null; img.src = "steve.webp"; };
-      img.src = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "player/$1/240") : "steve.webp"; return img;
+      const img = el("img", "char"); img.alt = "";
+      const url = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "skin/$1") : "steve.png";
+      front(url).catch(() => front("steve.png")).then((d) => { img.src = d; }, () => {}); return img;
     };
     // ป้ายชื่อเหนือหัวแบบในเกม: [รูปยศ] ชื่อไล่สี · ยศที่ยังไม่มีรูปใน badges.webp = ตัวหนังสือชื่อยศ
     const plate = (id, label) => {
