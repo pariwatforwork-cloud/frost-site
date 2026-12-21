@@ -420,8 +420,26 @@
       const p = chosen, d = $("spin-ask"); if (!p.spins) return ok(true);
       $("ask-list").replaceChildren(...p.spins.map((_, i) => tile("li", p, i)));
       $("ask-text").textContent = `ใช้${cost === "สลิปนี้" ? "" : " "}${cost} สุ่ม 1 ครั้ง ได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน ส่งให้ ${ign} ในเกม กดแล้วยกเลิกหรือเปลี่ยนแบบไม่ได้`;
-      d.returnValue = ""; d.onclose = () => ok(d.returnValue === "go"); d.showModal();
+      d.returnValue = ""; d.onclose = () => { const go = d.returnValue === "go"; if (go) pressSound(); ok(go); }; d.showModal();
     });
+    // เสียงวงล้อ: สร้างสดด้วย Web Audio ไม่มีไฟล์ให้โหลด (เริ่มได้เพราะผู้ใช้กดปุ่มก่อนเสมอ) เครื่องที่ไม่รองรับ = เงียบเฉย ๆ
+    let audio;
+    const beep = (hz, len, vol, type = "triangle", wait = 0) => {
+      try {
+        audio ??= new AudioContext(); if (audio.state === "suspended") audio.resume().catch(() => {});
+        const t = audio.currentTime + wait, o = audio.createOscillator(), g = audio.createGain();
+        o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+      } catch {}
+    };
+    const pressSound = () => { beep(330, .12, .25); beep(660, .18, .25, "triangle", .08); };
+    const winSound = () => [523, 659, 784, 1047].forEach((hz, i) => beep(hz, i === 3 ? .7 : .22, .25, "triangle", i * .1));
+    const tickSound = (s, last) => { // ติ๊ก 1 ครั้งต่อหนังสือ 1 เล่มที่ผ่านเข็ม
+      if (spin !== s || s.over) return;
+      const reel = $("reel"), at = Math.floor(-new DOMMatrix(getComputedStyle(reel).transform).m41 / reel.offsetWidth * s.labels.length);
+      if (last != null && at !== last) beep(1100, .035, .1, "square");
+      requestAnimationFrame(() => tickSound(s, at));
+    };
     const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const spinStart = (p) => {
       if (calm()) return;
@@ -432,15 +450,17 @@
       $("wheel").hidden = false; $("wheel").classList.remove("won"); $("done-icon").hidden = true; $("done-title").textContent = "กำลังสุ่ม…";
       spin = { labels: all.map((i) => p.spins[i]), len: one.length };
       spin.run = $("reel").animate([{ transform: `translateX(${-100 / REPS}%)` }, { transform: `translateX(${-200 / REPS}%)` }], { duration: one.length * 110, iterations: Infinity });
+      tickSound(spin);
     };
     // ผลมาแล้ว: ชะลอจากจุดที่วิ่งอยู่ไปหยุดที่ช่องของจริง · ไม่มีวงล้อ/ออกจากหน้านี้ไปแล้ว = โชว์ผลเลย
     const spinEnd = async (o) => {
-      const s = spin, reel = $("reel"); if (!s || !o.won || step !== "done") return done(o);
+      const s = spin, reel = $("reel"); if (!s || !o.won || step !== "done") { if (o.won) winSound(); return done(o); }
       const n = s.labels.length, from = -new DOMMatrix(getComputedStyle(reel).transform).m41 / reel.offsetWidth * n;
       const at = s.labels.indexOf(o.won, Math.ceil(from + s.len * 1.5)); if (at < 0) return done(o);
       const to = `translateX(${-(at + .5 + (Math.random() - .5) * .7) / n * 100}%)`;
       $("again").hidden = true; s.run.cancel(); reel.style.transform = to;
       await reel.animate([{ transform: `translateX(${-from / n * 100}%)` }, { transform: to }], { duration: 6500, easing: "cubic-bezier(.12,.7,.12,1)" }).finished.catch(() => {});
+      s.over = true; winSound();
       reel.children[at].classList.add("win"); $("wheel").classList.add("won"); $("again").hidden = false;
       $("done-title").textContent = statusOf(o)[1]; $("done-body").textContent = doneText(o);
     };
