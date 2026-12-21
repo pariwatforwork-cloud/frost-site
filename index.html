@@ -14,14 +14,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
   <div class="snow" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32"><b>FROST SMP</b></a>
-    <div class="me" id="me" hidden><img id="me-avatar" alt="" width="28" height="28"><b id="me-name"></b><button class="link" id="logout" type="button">ออก</button></div>
+    <details class="me" id="me" hidden>
+      <summary><img id="me-avatar" alt="" width="40" height="40"><span><b id="me-name"></b><small id="me-points"></small></span></summary>
+      <div class="me-menu">
+        <h2>พ้อยสะสม</h2>
+        <div class="num" id="points-num"></div>
+        <p>เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้านได้ ซื้อด้วยเงินได้คืน 5%</p>
+        <button class="btn wide" id="topup" type="button">เติมพ้อย</button>
+        <button class="link" id="logout" type="button">ออกจากระบบ</button>
+      </div>
+    </details>
     <button class="btn sm" id="login-top" type="button" hidden>ล็อกอิน</button>
   </header>
   <main>
@@ -30,13 +39,6 @@
         <h1>ร้านค้า FROST SMP</h1>
         <p class="sub">เลือกยศหรือไอเทม สแกนจ่ายพร้อมเพย์ แล้วส่งสลิป ของเข้าตัวละครในเกมเองภายในไม่กี่วินาที</p>
       </div>
-      <aside class="points" aria-live="polite">
-        <h2>พ้อยสะสม</h2>
-        <div class="num" id="points-num" hidden></div>
-        <p id="points-text">เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้านได้ ซื้อด้วยเงินได้คืน 5%</p>
-        <button class="btn" id="topup" type="button" hidden>เติมพ้อย</button>
-        <button class="btn sm" id="points-login" type="button" hidden>ล็อกอินเพื่อสะสมพ้อย</button>
-      </aside>
     </section>
 
     <!-- ร้าน: ดูได้ไม่ต้องล็อกอิน -->
@@ -192,9 +194,8 @@
       $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อยซื้อ`; $("use-points-btn").hidden = points < cost;
     };
     const setPoints = (n) => {
-      points = n; $("topup").hidden = !me; showUsePoints();
-      $("points-login").hidden = !!me; $("points-num").hidden = n == null;
-      if (n != null) $("points-num").replaceChildren(baht(n), " ", el("small", null, "พ้อย"));
+      points = n; showUsePoints();
+      $("me-points").textContent = $("points-num").textContent = n == null ? "… พ้อย" : `${baht(n)} พ้อย`;
     };
     const setMe = (u) => {
       me = u; setPoints(null); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
@@ -205,9 +206,13 @@
       }
       else $("history").hidden = true;
     };
-    const logout = () => { fetch(API + "/auth/logout", { method: "POST", headers: authed() }).catch(() => {}); localStorage.removeItem(KEY); setMe(null); };
+    const closeMenu = () => { $("me").open = false; };
+    addEventListener("click", (e) => { if (!$("me").contains(e.target)) closeMenu(); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && $("me").open) { closeMenu(); $("me").firstElementChild.focus(); } });
+    const logout = () => {
+      closeMenu(); fetch(API + "/auth/logout", { method: "POST", headers: authed() }).catch(() => {}); localStorage.removeItem(KEY); setMe(null); };
     $("logout").onclick = logout;
-    $("points-login").onclick = $("login-top").onclick = () => show("login");
+    $("login-top").onclick = () => show("login");
     const m = location.hash.match(/^#login(-error)?=([^&]*)/); // กลับมาจาก Discord: session อยู่หลัง # แล้วลบออกจากแถบที่อยู่ทันที
     if (m) {
       history.replaceState(null, "", location.pathname + location.search);
@@ -270,7 +275,7 @@
       chosen.price = n; $("qr").replaceChildren(el("span", "muted", "กำลังสร้าง QR…")); amountT = setTimeout(() => drawQr(n), 350);
     };
     $("step-pay").amount.oninput = setAmount;
-    $("topup").onclick = () => { $("step-pay").amount.value = 50; buy({ id: TOPUP, name: "เติมพ้อย", price: 50 }); };
+    $("topup").onclick = () => { closeMenu(); $("step-pay").amount.value = 50; buy({ id: TOPUP, name: "เติมพ้อย", price: 50 }); };
     const buy = async (p) => {
       if (!me) { sessionStorage.setItem("frostBuy", p.id); $("mclink").hidden = true; return show("login"); }
       chosen = p;
