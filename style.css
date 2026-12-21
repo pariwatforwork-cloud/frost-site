@@ -66,6 +66,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 /* จ่ายเงิน */
 .back { margin-bottom: 8px; }
 .pay { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start; }
+.qr[hidden] + .fields { grid-column: 1 / -1; }
 .qr { margin: 0; text-align: center; }
 .qr img { display: block; width: 240px; height: 240px; border-radius: 16px; background: #fff; padding: 8px; box-shadow: 0 0 0 4px #7fd4ff44, var(--shadow); }
 .qr figcaption { margin-top: 10px; color: var(--muted); font-size: .92rem; }
@@ -283,7 +284,6 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .price .have { margin-left: auto; padding: 1px 12px; border-radius: 999px; background: #5be38f26; color: #8ff0b4; font-weight: 600; font-size: .95rem; }
 .shop .rank .btn.gift { --b: #1b3a62; color: color-mix(in srgb, var(--c) 70%, #fff); }
 .up-hint { margin: 0 0 38px; color: #e3effa; }
-.price .earn { margin-left: auto; color: var(--ice-2); font-weight: 600; font-size: .95rem; }
 .perks { flex: 1; align-content: start; margin: 0 0 18px; padding: 14px 0 0; border-top: 1px solid #ffffff1a; list-style: none; display: grid; gap: 8px; font-size: .95rem; line-height: 1.5; }
 .perks li { position: relative; padding-left: 20px; color: #dcebf8; overflow-wrap: anywhere; }
 .perks li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 8px; height: 8px; background: var(--c); transform: rotate(45deg); }

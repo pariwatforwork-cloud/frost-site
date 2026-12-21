@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -28,7 +28,7 @@
       <div class="me-menu">
         <h2>พ้อยสะสม</h2>
         <div class="num" id="points-num"></div>
-        <p>เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้านได้ ซื้อด้วยเงินได้คืน 5%</p>
+        <p>เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้าน</p>
         <button class="btn wide" id="topup" type="button">เติมพ้อย</button>
         <details class="history" id="history" hidden>
           <summary>รายการของฉัน</summary>
@@ -43,7 +43,7 @@
     <section class="hero2" id="hero">
       <div>
         <h1>FROST SHOP</h1>
-        <p class="sub"><span>เลือกยศหรือไอเทม</span> <span>สแกนจ่ายพร้อมเพย์</span> <span>แล้วส่งสลิป</span><br><span>ของเข้าตัวละครในเกมเอง</span><span>ภายในไม่กี่วินาที</span></p>
+        <p class="sub"><span>เติมพ้อยด้วยพร้อมเพย์</span> <span>แล้วใช้พ้อยซื้อยศหรือไอเทม</span><br><span>ของเข้าตัวละครในเกมเอง</span><span>ภายในไม่กี่วินาที</span></p>
       </div>
       <div class="scene" aria-hidden="true"></div>
     </section>
@@ -72,22 +72,22 @@
       <p class="err" id="login-err" role="alert"></p>
     </section>
 
-    <!-- จ่ายเงิน + ส่งสลิป -->
+    <!-- ซื้อด้วยพ้อย / เติมพ้อยด้วยสลิป (data-topup = โชว์เฉพาะตอนเติม) -->
     <form class="card" id="step-pay" hidden novalidate>
       <button class="link back" type="button" data-back>← เลือกสินค้าอื่น</button>
       <h2 id="pay-title"></h2>
       <div class="pay">
-        <figure class="qr">
+        <figure class="qr" data-topup>
           <div id="qr" class="qr-box" role="img" aria-label="QR พร้อมเพย์"></div>
           <figcaption>สแกนจ่าย <b id="pay-price"></b> (ใส่ยอดไว้ให้แล้ว)</figcaption>
         </figure>
         <div class="fields">
-          <ol class="steps">
+          <ol class="steps" data-topup>
             <li>สแกน QR ด้วยแอปธนาคาร แล้วโอนตามยอด</li>
             <li>แนบรูปสลิป แล้วกดส่ง</li>
-            <li id="step-last"></li>
+            <li>ระบบเช็กสลิปแล้วเพิ่มพ้อยเข้าบัญชีนี้</li>
           </ol>
-          <label id="amount-row" hidden>จำนวนเงินที่จะเติม (บาท)
+          <label data-topup>จำนวนเงินที่จะเติม (บาท)
             <input name="amount" type="number" inputmode="numeric" min="10" max="100000" step="1">
             <small>ขั้นต่ำ 10 บาท · QR เปลี่ยนตามยอดที่ใส่</small>
           </label>
@@ -99,14 +99,15 @@
           <div class="use-points" id="use-points" hidden>
             <p id="use-points-text"></p>
             <button class="btn" id="use-points-btn" type="button"></button>
+            <button class="btn" id="need-topup" type="button"></button>
           </div>
-          <label class="drop">รูปสลิป (เห็น QR ในสลิปชัด ๆ)
+          <label class="drop" data-topup>รูปสลิป (เห็น QR ในสลิปชัด ๆ)
             <input name="slip" type="file" accept="image/png,image/jpeg,image/webp" required>
             <img id="slip-preview" alt="" hidden>
           </label>
-          <p class="earn-line" id="pay-earn"></p>
+          <p class="earn-line" id="pay-earn" data-topup></p>
           <p class="err" id="pay-err" role="alert"></p>
-          <button class="btn wide" id="send" type="submit">ส่งสลิป รับของ</button>
+          <button class="btn wide" id="send" type="submit" data-topup>ส่งสลิป เติมพ้อย</button>
         </div>
       </div>
     </form>
@@ -141,7 +142,6 @@
     const STATUS = { pending: ["⏳", "กำลังตรวจสลิป"], granted: ["✅", "ได้ของแล้ว"], queued: ["🕒", "จ่ายแล้ว รอเข้าเกม"], rejected: ["❌", "ไม่ผ่าน"] };
     const baht = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
     const TOPUP_MIN = 10, TOPUP = "topup"; // ขั้นต่ำเดียวกับ FROST_TOPUP_MIN ใน worker.js (API เช็กซ้ำอีกที)
-    const earn = (n) => Math.floor(n / 20); // ซื้อด้วยเงินได้คืน 5% (ยอดจริงคิดที่ API)
     const authed = () => ({ Authorization: "Bearer " + localStorage.getItem(KEY) });
     let me = null;
     // ยศที่ตัวละครที่ล็อกอินมีอยู่ { name, id, label, price } · null = ไม่มี · undefined = ยังไม่รู้ (กำลังโหลด)
@@ -247,7 +247,7 @@
         if (tag) body.append(el("p", "tag", tag));
         const mine = myPrice(p), pay = mine ?? p.price, up = mine != null && mine < p.price; // up = ราคาอัปเกรด / mine null = มีแล้ว
         const price = el("p", "price"); if (up) { const s = el("s", null, baht(p.price)); s.title = "ราคาเต็ม"; price.append(s); }
-        price.append(el("b", null, baht(pay)), " บาท"); if (p.cat === "rank") price.append(up ? ` อัปเกรดจาก ${own.label}` : " ถาวร"); if (mine == null) price.append(el("span", "have", "มีแล้ว")); else if (earn(pay)) price.append(el("span", "earn", `ได้คืน ${baht(earn(pay))} พ้อย`));
+        price.append(el("b", null, baht(Math.ceil(pay))), " พ้อย"); if (p.cat === "rank") price.append(up ? ` อัปเกรดจาก ${own.label}` : " ถาวร"); if (mine == null) price.append(el("span", "have", "มีแล้ว"));
         const ul = el("ul", "perks"); ul.append(...p.perks.split("\n").filter(Boolean).map((t) => el("li", null, t)));
         const b = el("button", "btn wide" + (mine == null ? " gift" : ""), mine == null ? `ซื้อ ${p.name} ให้เพื่อน` : (up ? "อัปเกรดเป็น " : p.spins ? "" : "ซื้อ ") + p.name); b.type = "button"; b.onclick = () => buy(p);
         body.append(price, ul, b); c.append(top, body);
@@ -264,12 +264,15 @@
 
     // ---- ล็อกอิน ----
     let points = null, chosen = null;
-    // กล่อง "จ่ายด้วยพ้อย" ในหน้าจ่ายเงิน: พอ = ปุ่มใช้พ้อย / ไม่พอ = บอกว่าขาดเท่าไหร่
+    // กล่องพ้อยในหน้าซื้อ: พอ = ปุ่มซื้อ / ไม่พอ = ปุ่มเติมส่วนที่ขาด
+    let need = 0;
     const showUsePoints = () => {
-      const cost = chosen && Math.ceil(chosen.pay), on = !!chosen && chosen.id !== TOPUP && chosen.pay != null && points != null;
-      $("use-points").hidden = !on; if (!on) return;
-      $("use-points-text").textContent = points >= cost ? `คุณมี ${baht(points)} พ้อย ใช้ซื้อชิ้นนี้ได้เลย ไม่ต้องโอน` : `คุณมี ${baht(points)} พ้อย ขาดอีก ${baht(cost - points)} พ้อย`;
-      $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อย${chosen.spins ? "สุ่ม" : "ซื้อ"}`; $("use-points-btn").hidden = points < cost;
+      const on = !!chosen && chosen.id !== TOPUP; $("use-points").hidden = !on; if (!on) return;
+      const cost = chosen.pay == null ? null : Math.ceil(chosen.pay), ready = cost != null && points != null, short = cost - points;
+      need = Math.max(TOPUP_MIN, short);
+      $("use-points-text").textContent = cost == null ? chosen.note ?? "" : !ready ? "กำลังเช็กพ้อย…" : short <= 0 ? `คุณมี ${baht(points)} พ้อย ซื้อแล้วเหลือ ${baht(points - cost)} พ้อย` : `คุณมี ${baht(points)} พ้อย ขาดอีก ${baht(short)} พ้อย`;
+      $("use-points-btn").hidden = !ready || short > 0; $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อย${chosen.spins ? "สุ่ม" : "ซื้อ"}`;
+      $("need-topup").hidden = !ready || short <= 0; $("need-topup").textContent = `เติมพ้อย ${baht(need)} บาท`;
     };
     const setPoints = (n) => {
       points = n; showUsePoints();
@@ -351,8 +354,11 @@
       chosen.pay = n; $("qr").replaceChildren(el("span", "muted", "กำลังสร้าง QR…")); amountT = setTimeout(() => drawQr(n), 350);
     };
     $("step-pay").amount.oninput = setAmount;
-    $("topup").onclick = () => { closeMenu(); $("step-pay").amount.value = 50; buy({ id: TOPUP, name: "เติมพ้อย", price: 50 }); };
-    // ราคาในหน้าจ่ายเงินขึ้นกับชื่อผู้รับ: ตัวละครตัวเอง = ราคาอัปเกรด / ชื่อเพื่อน = ราคาเต็ม
+    let after = null; // ของที่กดซื้อไว้แต่พ้อยไม่พอ: เติมเสร็จแล้วปุ่มในหน้าผลพากลับไปซื้อต่อ
+    const goTopup = (n, p) => { after = p; $("step-pay").amount.value = n; buy({ id: TOPUP, name: "เติมพ้อย" }); };
+    $("topup").onclick = () => { closeMenu(); goTopup(50, null); };
+    $("need-topup").onclick = () => goTopup(need, chosen);
+    // ราคาในหน้าซื้อขึ้นกับชื่อผู้รับ: ตัวละครตัวเอง = ราคาอัปเกรด / ชื่อเพื่อน = ราคาเต็ม
     const refreshPay = () => {
       if (!chosen || chosen.id === TOPUP || !me) return;
       const p = chosen, ign = $("step-pay").ign.value.trim().replace(/\s+/g, "_").toLowerCase();
@@ -360,11 +366,8 @@
       const pay = wait ? null : self ? myPrice(p) : p.price, note = wait ? "กำลังเช็กยศที่มีอยู่…" : pay == null ? `${own.name} มียศ ${own.label} อยู่แล้ว ใส่ชื่อเพื่อนเพื่อซื้อให้เพื่อน` : "";
       if (p.pay === pay && p.note === note) return;
       p.pay = pay; p.note = note;
-      $("pay-title").textContent = pay == null ? p.name : `${p.name} · ${baht(pay)} บาท` + (self ? ` (อัปเกรดจาก ${own.label})` : "");
-      $("pay-earn").hidden = pay == null || !earn(pay); $("pay-earn").textContent = `จ่ายด้วยเงินได้คืน ${baht(earn(pay))} พ้อย เข้าบัญชี ${me.name}`;
-      $("send").disabled = pay == null; showUsePoints();
-      if (pay != null) return drawQr(pay);
-      qrSeq++; $("pay-price").textContent = "-"; $("qr").replaceChildren(el("span", "muted", note));
+      $("pay-title").textContent = pay == null ? p.name : `${p.name} · ${baht(Math.ceil(pay))} พ้อย` + (self && pay < p.price ? ` (อัปเกรดจาก ${own.label})` : "");
+      showUsePoints();
     };
     $("step-pay").ign.oninput = refreshPay;
     const setOwn = (o) => { const was = JSON.stringify(own); own = o; if (JSON.stringify(o) !== was) { renderShop(); refreshPay(); } };
@@ -372,20 +375,17 @@
       if (!me) { sessionStorage.setItem("frostBuy", p.id); $("mclink").hidden = true; return show("login"); }
       chosen = { ...p, pay: undefined };
       const topup = p.id === TOPUP;
-      $("pay-title").textContent = p.name; $("send").disabled = false;
-      $("amount-row").hidden = !topup; $("ign-row").hidden = topup;
-      $("step-last").textContent = topup ? "ระบบเช็กสลิปแล้วเพิ่มพ้อยเข้าบัญชีนี้" : "ระบบเช็กสลิปแล้วส่งของในเกมเอง";
-      $("send").textContent = sendText();
+      $("pay-title").textContent = p.name;
+      document.querySelectorAll("[data-topup]").forEach((e) => (e.hidden = !topup)); $("ign-row").hidden = topup;
       $("spin-note").hidden = !p.spins; if (p.spins) $("spin-note").textContent = `สุ่มได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน เลือกแบบเองไม่ได้`;
-      $("pay-earn").hidden = !topup; showUsePoints();
+      showUsePoints();
       const form = $("step-pay");
       if (own && myPrice(p) == null) { if (form.ign.value.toLowerCase() === own.name.toLowerCase()) form.ign.value = ""; }
       else if (isMc() && !form.ign.value) form.ign.value = me.name;
       $("pay-err").textContent = ""; show("pay");
       if (topup) setAmount(); else { clearTimeout(amountT); refreshPay(); }
     };
-    const sendText = () => (chosen?.id === TOPUP ? "ส่งสลิป เติมพ้อย" : chosen?.spins ? "ส่งสลิป แล้วสุ่ม" : "ส่งสลิป รับของ");
-    $("again").onclick = () => { show("shop"); loadOrders(); };
+    $("again").onclick = () => { if (again) { const p = again; again = null; return buy(p); } show("shop"); loadOrders(); };
 
     const form = $("step-pay");
     form.slip.onchange = () => {
@@ -414,7 +414,7 @@
     const askSpin = (ign, cost) => new Promise((ok) => {
       const p = chosen, d = $("spin-ask"); if (!p.spins) return ok(true);
       $("ask-list").replaceChildren(...p.spins.map((_, i) => tile("li", p, i)));
-      $("ask-text").textContent = `ใช้${cost === "สลิปนี้" ? "" : " "}${cost} สุ่ม 1 ครั้ง ได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน ส่งให้ ${ign} ในเกม กดแล้วยกเลิกหรือเปลี่ยนแบบไม่ได้`;
+      $("ask-text").textContent = `ใช้ ${cost} สุ่ม 1 ครั้ง ได้ 1 ใน ${p.spins.length} แบบ โอกาสเท่ากัน ส่งให้ ${ign} ในเกม กดแล้วยกเลิกหรือเปลี่ยนแบบไม่ได้`;
       d.returnValue = ""; d.onclose = () => { const go = d.returnValue === "go"; if (go) pressSound(); ok(go); }; d.showModal();
     });
     // เสียงวงล้อ: สร้างสดด้วย Web Audio ไม่มีไฟล์ให้โหลด (เริ่มได้เพราะผู้ใช้กดปุ่มก่อนเสมอ) เครื่องที่ไม่รองรับ = เงียบเฉย ๆ
@@ -474,23 +474,22 @@
     };
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const topup = chosen.id === TOPUP, f = form.slip.files[0], ign = topup ? me.name : readIgn();
-      if (!ign || chosen.pay == null) return;
-      if (topup && !topupOk(Number(form.amount.value))) { form.amount.focus(); return ($("pay-err").textContent = `เติมขั้นต่ำ ${TOPUP_MIN} บาท ใส่เป็นจำนวนเต็ม`); }
+      if (chosen.id !== TOPUP) return $("use-points-btn").hidden || $("use-points-btn").click(); // กด Enter ในช่องชื่อ
+      const f = form.slip.files[0];
+      if (!topupOk(Number(form.amount.value))) { form.amount.focus(); return ($("pay-err").textContent = `เติมขั้นต่ำ ${TOPUP_MIN} บาท ใส่เป็นจำนวนเต็ม`); }
       if (!f) return ($("pay-err").textContent = "แนบรูปสลิปด้วยนะ");
-      if (!(await askSpin(ign, "สลิปนี้"))) return;
       $("pay-err").textContent = ""; $("send").disabled = true; $("send").textContent = "⏳ กำลังส่งสลิป…";
       try {
         const body = new FormData();
-        body.append("rank", chosen.id); body.append("ign", ign); if (topup) body.append("amount", form.amount.value); else body.append("price", chosen.pay); body.append("image", await shrink(f));
+        body.append("rank", TOPUP); body.append("amount", form.amount.value); body.append("image", await shrink(f));
         const r = await fetch(API + "/frost/slip", { method: "POST", headers: authed(), body });
         const j = await r.json().catch(() => ({}));
         if (j.login) return relogin();
         if (!r.ok) throw new Error(j.error ?? "ส่งไม่สำเร็จ ลองใหม่อีกทีนะ");
         form.slip.value = ""; $("slip-preview").hidden = true;
-        done({ status: "pending", mode: topup ? "topup" : "slip", ign, product_name: chosen.name }); if (chosen.spins) spinStart(chosen); waitFor(j.id);
+        done({ status: "pending", mode: "topup" }); waitFor(j.id);
       } catch (err) { $("pay-err").textContent = "❌ " + (err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้ ลองใหม่อีกทีนะ" : err.message); }
-      finally { $("send").disabled = chosen.pay == null; $("send").textContent = sendText(); }
+      finally { $("send").disabled = false; $("send").textContent = "ส่งสลิป เติมพ้อย"; }
     };
 
     const statusOf = (o) => o.won ? ["🎁", `ได้ ${o.won}!`] : o.mode === "points" && o.status === "pending" ? ["⏳", "กำลังส่งของ"] : o.mode === "points" && o.status === "rejected" ? ["↩️", "ส่งของไม่สำเร็จ คืนพ้อยแล้ว"]
@@ -505,8 +504,11 @@
         : o.status === "queued" ? `จ่ายเรียบร้อย ${r} จะเข้าให้ ${o.ign} อัตโนมัติ: ${o.reason || "เมื่อเข้าเซิร์ฟ"} ไม่ต้องส่งสลิปซ้ำ`
         : o.reason || "สลิปไม่ผ่าน";
     };
+    let again = null;
     const done = (o) => {
       const [icon, title] = statusOf(o);
+      again = o.mode === "topup" && ["granted", "queued"].includes(o.status) ? after : null;
+      $("again").textContent = again ? `ซื้อ ${again.name} ต่อ` : "กลับหน้าร้าน";
       $("done-icon").textContent = icon; $("done-title").textContent = title; $("done-body").textContent = doneText(o);
       if (spin) { spin.run.cancel(); spin = null; } $("wheel").hidden = true; $("done-icon").hidden = false;
       $("done-icon").classList.toggle("spin", o.status === "pending");

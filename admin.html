@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>หลังบ้านร้าน FROST SMP</title>
   <link rel="icon" type="image/png" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="admin">
   <div class="snow" aria-hidden="true"></div>
@@ -78,7 +78,7 @@
             <label>รหัสสินค้า (อังกฤษ ใช้ในระบบ เปลี่ยนไม่ได้)<input name="id" maxlength="32" placeholder="เช่น key-rare"></label>
             <label>หมวด<select name="cat"><option value="rank">👑 ยศถาวร</option><option value="box">🎁 กล่องสุ่ม</option><option value="key">🗝️ คีย์กล่องสุ่ม</option><option value="item">🎒 ไอเทม</option><option value="other">✨ อื่น ๆ</option></select></label>
             <label>ชื่อสินค้า<input name="name" maxlength="40" placeholder="เช่น คีย์ Rare"></label>
-            <label>ราคา (บาท)<input name="price" type="number" min="1" max="100000" step="0.01"></label>
+            <label>ราคา (พ้อย · 1 พ้อย = 1 บาท)<input name="price" type="number" min="1" max="100000" step="1"></label>
             <label>คำโปรยสั้น ๆ<small>ขึ้นต้นด้วย NEW = ป้าย NEW มุมการ์ด</small><input name="tag" maxlength="60" placeholder="เช่น สุ่มของหายาก"></label>
             <label>สีการ์ด<select name="color"><option value="ice">ฟ้าน้ำแข็ง</option><option value="pink">ชมพู</option><option value="gold">ทอง</option><option value="green">เขียว</option><option value="purple">ม่วง</option><option value="red">แดง</option></select></label>
           </div>
@@ -202,7 +202,7 @@
       $("p-list").replaceChildren(...products.map((p) => {
         const row = el("div", "prow" + (p.hidden ? " off" : ""));
         if (p.has_image) { const i = el("img"); i.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; i.alt = ""; row.append(i); } else row.append(el("span", "noimg", "—"));
-        const info = el("div", "info"); info.append(el("b", null, `${p.name} · ${baht(p.price)}`), el("small", null, `${CATS[p.cat] ?? p.cat} · ${p.id} · ${p.commands.split("\n")[0]}`));
+        const info = el("div", "info"); info.append(el("b", null, `${p.name} · ${Number(p.price).toLocaleString("th-TH")} พ้อย`), el("small", null, `${CATS[p.cat] ?? p.cat} · ${p.id} · ${p.commands.split("\n")[0]}`));
         row.append(info, ...(p.hidden ? [el("span", "pill", "ซ่อน")] : []), btn("btn sm ghost", "✏️ แก้", () => edit(p)));
         return row;
       }));
