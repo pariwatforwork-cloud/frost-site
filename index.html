@@ -8,37 +8,33 @@
   <meta name="description" content="ร้าน FROST SMP ซื้อยศถาวร คีย์ และไอเทม จ่ายผ่านพร้อมเพย์ ส่งสลิปแล้วได้ของในเกมทันที ไม่ต้องรอแอดมิน">
   <meta property="og:title" content="ร้าน FROST SMP">
   <meta property="og:image" content="https://frost.phuakphi.site/logo.png">
+  <meta name="theme-color" content="#061426">
   <link rel="icon" type="image/png" href="icon.png">
+  <link rel="preconnect" href="https://phuakphi-api.phuakphi.workers.dev" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="qrcode.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div class="snow" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32"><b>FROST SMP</b><span>ร้านค้า</span></a>
+    <div class="me" id="me" hidden><img id="me-avatar" alt="" width="28" height="28"><b id="me-name"></b><button class="link" id="logout" type="button">ออก</button></div>
+    <button class="btn sm" id="login-top" type="button" hidden>ล็อกอิน</button>
+  </header>
   <main>
-    <header class="hero">
-      <img class="logo" src="logo.png" alt="FROST SMP" width="512" height="512" fetchpriority="high">
-      <h1>ร้าน FROST SMP</h1>
-      <p class="sub">ยศ · คีย์ · ไอเทม · จ่ายผ่านพร้อมเพย์ · ส่งสลิปแล้วได้ของในเกมภายในไม่กี่วินาที ไม่ต้องรอแอดมิน</p>
-    </header>
-
-    <!-- 1) ยังไม่ล็อกอิน -->
-    <section class="card center" id="step-login" hidden>
-      <h2>ล็อกอินด้วย Discord ก่อนนะ</h2>
-      <p class="muted">ใช้ไว้ยืนยันว่าใครเป็นคนซื้อ และให้ทีมงานช่วยดูได้ถ้ามีปัญหา</p>
-      <button class="btn" id="login" type="button">💬 ล็อกอินด้วย Discord</button>
-      <p class="err" id="login-err" role="alert"></p>
+    <section class="hero2">
+      <img class="logo" src="logo.png" alt="" width="512" height="512" fetchpriority="high">
+      <div>
+        <h1>ร้าน FROST SMP</h1>
+        <p class="sub">ยศ · คีย์ · ไอเทม — จ่ายผ่านพร้อมเพย์ ส่งสลิปแล้วได้ของในเกมภายในไม่กี่วินาที ไม่ต้องรอแอดมิน</p>
+        <ul class="badges"><li>⚡ ได้ของอัตโนมัติ</li><li>🔒 ตรวจสลิปทุกใบ</li><li>🎮 ล็อกอินด้วยตัวละครในเกมได้</li></ul>
+      </div>
     </section>
 
-    <!-- 2) เลือกสินค้า -->
-    <section id="step-shop" hidden>
-      <div class="who card">
-        <img id="me-avatar" alt="" width="36" height="36">
-        <span>ซื้อในชื่อ <b id="me-name"></b></span>
-        <button class="link" id="logout" type="button">ไม่ใช่ฉัน</button>
-      </div>
+    <!-- ร้าน: ดูได้ไม่ต้องล็อกอิน -->
+    <section id="step-shop">
       <nav class="cats" id="cats" aria-label="หมวดสินค้า"></nav>
       <p class="err center" id="shop-err" role="alert"></p>
       <div class="ranks" id="ranks"></div>
@@ -48,9 +44,26 @@
       </section>
     </section>
 
-    <!-- 3) จ่ายเงิน + ส่งสลิป -->
+    <!-- ล็อกอิน 2 ทาง: ตัวละครในเกม (โค้ด) / Discord -->
+    <section class="card center" id="step-login" hidden>
+      <button class="link back" type="button" data-back>← กลับหน้าร้าน</button>
+      <h2>ล็อกอินก่อนซื้อ</h2>
+      <p class="muted">เลือกได้ 1 ทาง ใช้ไว้ยืนยันคนซื้อ และดูรายการที่ซื้อไว้</p>
+      <div class="logins">
+        <button class="login-opt mc" id="login-mc" type="button"><span>🎮</span><b>ล็อกอินด้วยตัวละครในเกม</b><small>พิมพ์โค้ดในเซิร์ฟ · ไม่ต้องกรอกชื่อตอนซื้อ</small></button>
+        <button class="login-opt dc" id="login" type="button"><span>💬</span><b>ล็อกอินด้วย Discord</b><small>ใช้บัญชี Discord</small></button>
+      </div>
+      <div class="mclink" id="mclink" hidden>
+        <p>เข้าเซิร์ฟ FROST SMP แล้วพิมพ์ในแชท</p>
+        <div class="code"><code id="mc-cmd">/web ······</code><button class="btn sm ghost" id="mc-copy" type="button">คัดลอก</button></div>
+        <p class="muted" id="mc-status">⏳ รอพิมพ์คำสั่งในเกม… (โค้ดใช้ได้ 5 นาที)</p>
+      </div>
+      <p class="err" id="login-err" role="alert"></p>
+    </section>
+
+    <!-- จ่ายเงิน + ส่งสลิป -->
     <form class="card" id="step-pay" hidden novalidate>
-      <button class="link back" id="back" type="button">← เลือกสินค้าอื่น</button>
+      <button class="link back" type="button" data-back>← เลือกสินค้าอื่น</button>
       <h2 id="pay-title"></h2>
       <div class="pay">
         <figure class="qr">
@@ -60,12 +73,12 @@
         <div class="fields">
           <ol class="steps">
             <li>สแกน QR ด้วยแอปธนาคาร แล้วโอนตามยอด</li>
-            <li>กรอกชื่อในเกม + แนบรูปสลิป</li>
+            <li>แนบรูปสลิป (ชื่อในเกมใส่ให้แล้ว ถ้าล็อกอินด้วยตัวละคร)</li>
             <li>กดส่ง ระบบเช็กสลิปแล้วส่งของในเกมเอง</li>
           </ol>
           <label>ชื่อในเกม Minecraft
             <input name="ign" maxlength="17" required autocomplete="off" placeholder="เช่น Steve_123">
-            <small>มือถือ/Bedrock ใส่ <b>.</b> นำหน้า เช่น <b>.Steve</b></small>
+            <small>มือถือ/Bedrock ใส่ <b>.</b> นำหน้า เช่น <b>.Steve</b> · ซื้อให้เพื่อนก็เปลี่ยนชื่อได้</small>
           </label>
           <label class="drop">รูปสลิป (เห็น QR ในสลิปชัด ๆ)
             <input name="slip" type="file" accept="image/png,image/jpeg,image/webp" required>
@@ -77,7 +90,7 @@
       </div>
     </form>
 
-    <!-- 4) ผล -->
+    <!-- ผล -->
     <section class="card center" id="step-done" hidden>
       <div class="big" id="done-icon">⏳</div>
       <h2 id="done-title">กำลังตรวจสลิป…</h2>
@@ -91,76 +104,131 @@
     const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
     const KEY = "ppSession", $ = (id) => document.getElementById(id);
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-    const CATS = { rank: "👑 ยศถาวร", key: "🗝️ คีย์กล่องสุ่ม", item: "🎒 ไอเทม", other: "✨ อื่น ๆ" };
+    const CATS = { rank: ["👑", "ยศถาวร"], key: ["🗝️", "คีย์กล่องสุ่ม"], item: ["🎒", "ไอเทม"], other: ["✨", "อื่น ๆ"] };
     const STATUS = { pending: ["⏳", "กำลังตรวจสลิป"], granted: ["✅", "ได้ของแล้ว"], queued: ["🕒", "จ่ายแล้ว รอเข้าเกม"], rejected: ["❌", "ไม่ผ่าน"] };
     const baht = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
+    const authed = () => ({ Authorization: "Bearer " + localStorage.getItem(KEY) });
+    let me = null;
 
+    // เปลี่ยนขั้น: กล่องเดิมจางออก กล่องใหม่ลอยขึ้น
     let leaveT;
-    const show = (step) => { // กล่องเดิมจางออกก่อน แล้วกล่องใหม่ค่อยลอยขึ้น
+    const show = (step) => {
       clearTimeout(leaveT);
-      const all = ["login", "shop", "pay", "done"], cur = all.find((s) => !$("step-" + s).hidden);
+      const all = ["shop", "login", "pay", "done"], cur = all.find((s) => !$("step-" + s).hidden);
       const swap = () => {
         all.forEach((s) => { $("step-" + s).classList.remove("leaving"); $("step-" + s).hidden = s !== step; });
-        if ($("step-" + step).getBoundingClientRect().top < 0) $("step-" + step).scrollIntoView({ block: "start" });
+        $("step-" + step).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       };
       if (!cur || cur === step || matchMedia("(prefers-reduced-motion: reduce)").matches) return swap();
       $("step-" + cur).classList.add("leaving");
-      leaveT = setTimeout(swap, 260);
+      leaveT = setTimeout(swap, 220);
     };
-    const authed = () => ({ Authorization: "Bearer " + localStorage.getItem(KEY) });
-    const toLogin = (msg = "") => { localStorage.removeItem(KEY); $("login-err").textContent = msg; show("login"); };
+    document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => { stopLink(); show("shop"); }));
 
-    // กลับมาจาก Discord: API ส่ง session มาหลัง # แล้วลบออกจากแถบที่อยู่ทันที
-    const m = location.hash.match(/^#login(-error)?=([^&]*)/);
-    if (m) {
-      history.replaceState(null, "", location.pathname + location.search);
-      if (m[1]) $("login-err").textContent = m[2] === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ";
-      else if (/^[0-9a-f]{64}$/.test(m[2])) localStorage.setItem(KEY, m[2]);
-    }
-    $("login").onclick = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + location.pathname); };
-    $("logout").onclick = () => { fetch(API + "/auth/logout", { method: "POST", headers: authed() }).catch(() => {}); toLogin(); };
-
-    // สินค้า: ดึงจาก API (แก้ในหลังบ้าน) แบ่งหมวด
+    // ---- สินค้า: โชว์ของที่จำไว้ในเครื่องทันที แล้วค่อยอัปเดตจาก API (เปิดหน้าไม่ต้องรอเน็ต) ----
     let products = [], cat = "";
+    try { products = JSON.parse(localStorage.getItem("frostProducts") || "[]"); } catch {}
+    const skeleton = () => $("ranks").replaceChildren(...Array.from({ length: 3 }, () => el("article", "rank sk")));
     const renderShop = () => {
       const cats = Object.keys(CATS).filter((c) => products.some((p) => p.cat === c));
       if (!cats.includes(cat)) cat = cats[0] ?? "";
       $("cats").hidden = cats.length < 2;
       $("cats").replaceChildren(...cats.map((c) => {
-        const b = el("button", "cat" + (c === cat ? " on" : ""), CATS[c]); b.type = "button"; b.setAttribute("aria-pressed", c === cat);
+        const b = el("button", "cat" + (c === cat ? " on" : ""), `${CATS[c][0]} ${CATS[c][1]}`); b.type = "button"; b.setAttribute("aria-pressed", c === cat);
         b.onclick = () => { cat = c; renderShop(); }; return b;
       }));
-      $("ranks").replaceChildren(...products.filter((p) => p.cat === cat).map((p) => {
-        const c = el("article", "rank " + p.color);
-        if (p.has_image) { const i = el("img", "pic"); i.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; i.alt = ""; i.loading = "lazy"; c.append(i); }
-        c.append(el("h3", null, p.name));
+      $("ranks").replaceChildren(...products.filter((p) => p.cat === cat).map((p, i) => {
+        const c = el("article", "rank " + p.color); c.style.setProperty("--i", i);
+        const top = el("div", "banner");
+        if (p.has_image) { const img = el("img"); img.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; top.append(img); }
+        else top.append(el("span", "banner-ico", CATS[p.cat]?.[0] ?? "❄"));
+        c.append(top, el("h3", null, p.name));
         if (p.tag) c.append(el("p", "tag", p.tag));
         const price = el("p", "price"); price.append(el("b", null, baht(p.price)), " บาท"); if (p.cat === "rank") price.append(" ", el("small", null, "ถาวร"));
         const ul = el("ul", "perks"); ul.append(...p.perks.split("\n").filter(Boolean).map((t) => el("li", null, t)));
-        const b = el("button", "btn wide", "ซื้อ " + p.name); b.type = "button"; b.onclick = () => pick(p);
+        const b = el("button", "btn wide", "ซื้อ " + p.name); b.type = "button"; b.onclick = () => buy(p);
         c.append(price, ul, b);
         return c;
       }));
-      if (!products.length) $("shop-err").textContent = "ยังไม่มีสินค้าเปิดขาย";
     };
-    const loadProducts = () => fetch(API + "/frost/products").then((r) => r.json()).then((j) => { products = j.products ?? []; $("shop-err").textContent = ""; renderShop(); })
-      .catch(() => { $("shop-err").textContent = "โหลดสินค้าไม่ได้ ลองรีเฟรชหน้านะ"; });
+    if (products.length) renderShop(); else skeleton();
+    fetch(API + "/frost/products").then((r) => r.json()).then((j) => {
+      products = j.products ?? []; localStorage.setItem("frostProducts", JSON.stringify(products));
+      $("shop-err").textContent = products.length ? "" : "ยังไม่มีสินค้าเปิดขาย"; renderShop();
+      const want = sessionStorage.getItem("frostBuy"); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายของชิ้นที่กดไว้ต่อเลย
+      if (want && me) { sessionStorage.removeItem("frostBuy"); const p = products.find((x) => x.id === want); if (p) buy(p); }
+    }).catch(() => { if (!products.length) $("shop-err").textContent = "โหลดสินค้าไม่ได้ ลองรีเฟรชหน้านะ"; });
 
-    let chosen = null;
-    const pick = async (p) => {
+    // ---- ล็อกอิน ----
+    const setMe = (u) => {
+      me = u; $("me").hidden = !u; $("login-top").hidden = !!u;
+      if (u) {
+        $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; loadOrders();
+        const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายชิ้นที่กดไว้
+        if (p && !location.hash) { sessionStorage.removeItem("frostBuy"); buy(p); }
+      }
+      else $("history").hidden = true;
+    };
+    const logout = () => { fetch(API + "/auth/logout", { method: "POST", headers: authed() }).catch(() => {}); localStorage.removeItem(KEY); setMe(null); };
+    $("logout").onclick = logout;
+    $("login-top").onclick = () => show("login");
+    const m = location.hash.match(/^#login(-error)?=([^&]*)/); // กลับมาจาก Discord: session อยู่หลัง # แล้วลบออกจากแถบที่อยู่ทันที
+    if (m) {
+      history.replaceState(null, "", location.pathname + location.search);
+      if (m[1]) { $("login-err").textContent = m[2] === "cancel" ? "ยกเลิกการล็อกอิน" : "ล็อกอินไม่สำเร็จ ลองใหม่อีกครั้งนะ"; show("login"); }
+      else if (/^[0-9a-f]{64}$/.test(m[2])) localStorage.setItem(KEY, m[2]);
+    }
+    $("login").onclick = () => { location.href = API + "/auth/login?return=" + encodeURIComponent(location.origin + location.pathname); };
+    const loadMe = () => fetch(API + "/auth/me", { headers: authed() }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
+    if (localStorage.getItem(KEY)) loadMe(); else setMe(null);
+
+    // ล็อกอินด้วยตัวละครในเกม: ขอโค้ด → ผู้เล่นพิมพ์ /web <โค้ด> → ถามผลทุก 2 วิ
+    let linkT = null;
+    const stopLink = () => { clearTimeout(linkT); linkT = null; };
+    $("login-mc").onclick = async () => {
+      stopLink(); $("login-err").textContent = ""; $("mclink").hidden = false; $("mc-cmd").textContent = "/web ······"; $("mc-status").textContent = "⏳ กำลังขอโค้ด…";
+      try {
+        const r = await fetch(API + "/frost/link/start", { method: "POST" }).then((x) => x.json());
+        if (!r.code) throw new Error(r.error ?? "ขอโค้ดไม่สำเร็จ");
+        $("mc-cmd").textContent = "/web " + r.code; $("mc-status").textContent = "⏳ รอพิมพ์คำสั่งในเกม… (โค้ดใช้ได้ 5 นาที)";
+        const tick = async () => {
+          const j = await fetch(`${API}/frost/link/poll?poll=${r.poll}`).then((x) => x.json()).catch(() => ({ pending: true }));
+          if (j.token) {
+            localStorage.setItem(KEY, j.token); $("mc-status").textContent = "✅ ล็อกอินแล้ว";
+            const resume = sessionStorage.getItem("frostBuy"); // setMe พาไปหน้าจ่ายของชิ้นที่กดไว้ให้เอง
+            await loadMe(); $("mclink").hidden = true;
+            if (!resume) show("shop");
+            return;
+          }
+          if (j.expired) { $("mc-status").textContent = "⌛ โค้ดหมดอายุ กดปุ่มด้านบนเพื่อขอโค้ดใหม่"; return; }
+          linkT = setTimeout(tick, 2000);
+        };
+        linkT = setTimeout(tick, 2000);
+      } catch (e) { $("mc-status").textContent = "❌ " + e.message; }
+    };
+    $("mc-copy").onclick = () => navigator.clipboard?.writeText($("mc-cmd").textContent).then(() => ($("mc-copy").textContent = "คัดลอกแล้ว ✓"));
+
+    // ---- ซื้อ: ยังไม่ล็อกอิน = ล็อกอินก่อน แล้วกลับมาที่ชิ้นเดิม ----
+    let chosen = null, qrLib = null;
+    const loadQrLib = () => qrLib ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "qrcode.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+    loadQrLib.idle = () => (window.requestIdleCallback ?? setTimeout)(() => loadQrLib().catch(() => {}));
+    loadQrLib.idle(); // โหลดตัววาด QR ตอนเครื่องว่าง ไม่แย่งโหลดหน้าแรก
+    const buy = async (p) => {
+      if (!me) { sessionStorage.setItem("frostBuy", p.id); $("mclink").hidden = true; return show("login"); }
       chosen = p;
       $("pay-title").textContent = `${p.name} · ${baht(p.price)} บาท`;
       $("pay-price").textContent = baht(p.price) + " บาท";
+      const form = $("step-pay");
+      if (me.id?.startsWith("mc:") && !form.ign.value) form.ign.value = me.name;
       $("pay-err").textContent = ""; $("qr").replaceChildren(el("span", "muted", "กำลังสร้าง QR…"));
       show("pay");
-      try { // QR พร้อมเพย์ตามราคา: API สร้างข้อมูล QR ให้ หน้าเว็บวาดเอง (qrcode.js)
-        const j = await fetch(`${API}/frost/qr?price=${p.price}`).then((r) => r.json());
+      try { // QR พร้อมเพย์ตามราคา: API สร้างข้อมูล QR หน้าเว็บวาดเอง (qrcode.js)
+        const [j] = await Promise.all([fetch(`${API}/frost/qr?price=${p.price}`).then((r) => r.json()), loadQrLib()]);
         if (!j.payload) throw new Error(j.error);
         const q = qrcode(0, "M"); q.addData(j.payload); q.make();
         $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); // SVG จากไลบรารี ไม่มีข้อความจากผู้ใช้
       } catch (e) { $("qr").replaceChildren(el("span", "err", e.message || "สร้าง QR ไม่ได้ แจ้งทีมงานในดิส")); }
     };
-    $("back").onclick = () => show("shop");
     $("again").onclick = () => { show("shop"); loadOrders(); };
 
     const form = $("step-pay");
@@ -188,9 +256,9 @@
         body.append("rank", chosen.id); body.append("ign", ign); body.append("image", await shrink(f));
         const r = await fetch(API + "/frost/slip", { method: "POST", headers: authed(), body });
         const j = await r.json().catch(() => ({}));
-        if (j.login) return toLogin("ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ");
+        if (j.login) { localStorage.removeItem(KEY); setMe(null); sessionStorage.setItem("frostBuy", chosen.id); $("login-err").textContent = "ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ"; return show("login"); }
         if (!r.ok) throw new Error(j.error ?? "ส่งไม่สำเร็จ ลองใหม่อีกทีนะ");
-        form.reset(); $("slip-preview").hidden = true;
+        form.slip.value = ""; $("slip-preview").hidden = true;
         done({ status: "pending", ign, product_name: chosen.name }); waitFor(j.id);
       } catch (err) { $("pay-err").textContent = "❌ " + (err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้ ลองใหม่อีกทีนะ" : err.message); }
       finally { $("send").disabled = false; $("send").textContent = "📨 ส่งสลิป รับของ"; }
@@ -209,10 +277,10 @@
       $("done-icon").classList.toggle("spin", o.status === "pending");
       show("done");
     };
-    // รอบอทตรวจสลิป (บอทดึงคิวทุก ~10 วิ) ถามผลทุก 4 วิ นานสุด 2 นาที
+    // รอบอทตรวจสลิป (บอทดึงคิวทุก ~10 วิ) ถามผลทุก 3 วิ นานสุด 2 นาที
     const waitFor = async (id) => {
-      for (let i = 0; i < 30; i++) {
-        await new Promise((r) => setTimeout(r, 4000));
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
         const o = (await getOrders()).find((x) => x.id === id);
         if (o && o.status !== "pending") return done(o);
       }
@@ -230,13 +298,6 @@
         return li;
       }));
     };
-
-    loadProducts();
-    if (!localStorage.getItem(KEY)) show("login");
-    else fetch(API + "/auth/me", { headers: authed() })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((me) => { $("me-name").textContent = me.name; $("me-avatar").src = me.avatar; show("shop"); loadOrders(); })
-      .catch((s) => toLogin(s === 401 ? "" : "เชื่อมต่อไม่ได้ ลองรีเฟรชหน้าอีกทีนะ"));
   </script>
 </body>
 </html>

@@ -169,3 +169,53 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .testout { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: #040d1a; border: 1px solid #2a4a6c; color: #d6e9f8;
   font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
 .testout.ok { border-color: #45c25a88; } .testout.bad { border-color: #ff6b6b88; color: #ffc9c9; }
+
+/* ===== ร้านโฉมใหม่ (v4): แถบบน / hero / การ์ดสินค้ามีแบนเนอร์ / ล็อกอิน 2 ทาง / โครงการ์ดตอนโหลด ===== */
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 10px max(16px, calc((100vw - 1040px) / 2));
+  background: #061426e6; border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px #0006; }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; }
+.brand img { border-radius: 8px; }
+.brand b { font-weight: 700; letter-spacing: .02em; }
+.brand span { color: var(--muted); font-size: .9rem; }
+.topbar .me, .topbar #login-top { margin-left: auto; }
+.me { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-radius: 999px; background: #ffffff0d; border: 1px solid var(--line); }
+.me img { border-radius: 50%; background: #123; image-rendering: pixelated; }
+.me b { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+.hero2 { display: flex; align-items: center; gap: 22px; padding: 28px 0 22px; }
+.hero2 .logo { width: 108px; flex: none; }
+.hero2 h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: 700; background: linear-gradient(180deg, #fff, var(--ice)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero2 .sub { margin: 4px 0 10px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.badges li { padding: 3px 12px; border-radius: 999px; background: #ffffff0f; border: 1px solid var(--line); color: var(--ice-2); font-size: .85rem; }
+@media (max-width: 640px) { .hero2 { flex-direction: column; text-align: center; padding-top: 18px; } .hero2 .logo { width: 84px; } .badges { justify-content: center; } }
+
+/* การ์ดสินค้า: แบนเนอร์ด้านบน (รูปสินค้า หรือไอคอนหมวดบนพื้นสีของการ์ด) + เข้ามาทีละใบ */
+.rank { padding: 0 0 18px; overflow: hidden; animation: rise .55s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+.rank > :not(.banner) { margin-left: 18px; margin-right: 18px; }
+.banner { height: 128px; margin-bottom: 14px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--c) 45%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, #0a1d37), #0a1d37); }
+.banner img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.22,1,.36,1); }
+.rank:hover .banner img { transform: scale(1.05); }
+.banner-ico { font-size: 3rem; filter: drop-shadow(0 6px 14px #0008); }
+.rank .pic { display: none; }
+.rank .btn { margin-top: auto; }
+/* โครงการ์ดตอนยังโหลดสินค้า */
+.rank.sk { height: 360px; background: linear-gradient(100deg, #0d2240 30%, #15305a 50%, #0d2240 70%) 0 0/300% 100%; animation: shimmer 1.4s linear infinite; border-color: transparent; }
+@keyframes shimmer { to { background-position: -150% 0; } }
+
+/* ล็อกอิน 2 ทาง */
+.logins { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.login-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px; border-radius: 16px; cursor: pointer; font: inherit; color: var(--text);
+  background: #ffffff08; border: 1px solid var(--line); transition: transform .2s cubic-bezier(.22,1,.36,1), border-color .2s, background .2s; }
+.login-opt:hover { transform: translateY(-3px); border-color: var(--line-2); background: #ffffff10; }
+.login-opt span { font-size: 2rem; }
+.login-opt small { color: var(--muted); }
+.login-opt.mc { border-color: #5be38f55; } .login-opt.mc:hover { border-color: #5be38f; }
+.login-opt.dc:hover { border-color: #8b93ff; }
+.mclink { margin: 6px 0 0; padding: 14px; border-radius: 14px; background: #061426; border: 1px dashed var(--line-2); }
+.mclink p { margin: 4px 0; }
+.code { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }
+.code code { font: 700 1.6rem ui-monospace, Consolas, monospace; letter-spacing: .08em; color: #fff; padding: 6px 16px; border-radius: 10px; background: #0d2240; border: 1px solid var(--line-2); }
+@media (max-width: 640px) { .logins { grid-template-columns: 1fr; } .code code { font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .rank, .rank.sk { animation: none; } .banner img { transition: none; } }
+@media (max-width: 480px) { .brand span { display: none; } .topbar { gap: 8px; } .me b { max-width: 96px; } }
