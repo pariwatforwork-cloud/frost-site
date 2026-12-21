@@ -137,7 +137,7 @@
     const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
     const KEY = "ppSession", $ = (id) => document.getElementById(id);
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-    const CATS = { rank: ["👑", "ยศถาวร"], key: ["🗝️", "คีย์กล่องสุ่ม"], item: ["🎒", "ไอเทม"], other: ["✨", "อื่น ๆ"] };
+    const CATS = { rank: ["👑", "ยศถาวร"], box: ["🎁", "กล่องสุ่ม"], key: ["🗝️", "คีย์กล่องสุ่ม"], item: ["🎒", "ไอเทม"], other: ["✨", "อื่น ๆ"] };
     const BADGES = ["aurora", "frost", "cute", "smpplus"]; // แถวใน badges.webp (มาจากรีซอร์สแพ็กของเซิร์ฟ) ตำแหน่ง/สีอยู่ใน style.css .b-*
     const STATUS = { pending: ["⏳", "กำลังตรวจสลิป"], granted: ["✅", "ได้ของแล้ว"], queued: ["🕒", "จ่ายแล้ว รอเข้าเกม"], rejected: ["❌", "ไม่ผ่าน"] };
     const baht = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
