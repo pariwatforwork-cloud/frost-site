@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="admin">
   <div class="snow" aria-hidden="true"></div>
@@ -137,7 +137,7 @@
     const baht = (n) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 }) + " บาท";
     const CATS = { rank: "👑 ยศ", key: "🗝️ คีย์", item: "🎒 ไอเทม", other: "✨ อื่น ๆ" };
     const ST = { pending: "⏳ รอบอท", granted: "✅ ได้ของ", queued: "🕒 รอเข้าเกม", rejected: "❌ ไม่ผ่าน" };
-    const MODE = { slip: "", manual: "🎁 ทีมงานให้", resend: "🔁 ส่งซ้ำ", test: "🧪 ทดลอง" };
+    const MODE = { slip: "", manual: "🎁 ทีมงานให้", resend: "🔁 ส่งซ้ำ", test: "🧪 ทดลอง", topup: "💠 เติมพ้อย", points: "💠 ใช้พ้อยซื้อ" };
     const steps = ["login", "denied", "main"];
     const show = (s) => steps.forEach((x) => ($("step-" + x).hidden = x !== s));
     const toLogin = (msg = "") => { localStorage.removeItem(KEY); $("login-err").textContent = msg; show("login"); };
@@ -185,15 +185,15 @@
         $("o-list").append(...d.orders.map((o) => {
           const tr = el("tr");
           const who = el("td"); who.append(el("b", null, o.product_name || o.rank), el("small", null, `${o.ign} · ${o.user_name || o.user_id}`),
-            ...(MODE[o.mode] ? [el("small", null, `${MODE[o.mode]} โดย ${o.by_name || "-"}${o.note ? " · " + o.note : ""}`)] : []));
+            ...(MODE[o.mode] ? [el("small", null, `${MODE[o.mode]}${["topup", "points"].includes(o.mode) ? "" : ` โดย ${o.by_name || "-"}`}${o.note ? " · " + o.note : ""}`)] : []));
           const st = el("td"); st.append(el("span", "pill " + o.status, ST[o.status] ?? o.status), ...(o.reason ? [el("small", null, o.reason)] : []));
           const act = el("td");
-          if (o.mode !== "test" && o.status !== "pending" && !(o.status === "rejected" && o.mode === "slip")) act.append(btn("btn sm ghost", "🔁 ส่งซ้ำ", async (e) => {
+          if (!["test", "topup"].includes(o.mode) && o.status !== "pending" && !(o.status === "rejected" && ["slip", "points"].includes(o.mode))) act.append(btn("btn sm ghost", "🔁 ส่งซ้ำ", async (e) => {
             if (!confirm(`ส่ง ${o.product_name} ให้ ${o.ign} อีกครั้ง? (บอทรันคำสั่งในเกมซ้ำ)`)) return;
             e.target.disabled = true;
             try { await api("resend", { id: o.id }); loadOrders(); } catch (err) { $("o-err").textContent = err.message; e.target.disabled = false; }
           }));
-          tr.append(el("td", null, "#" + o.id), who, el("td", null, o.mode === "slip" ? baht(o.amount ?? o.price) : "-"), st,
+          tr.append(el("td", null, "#" + o.id), who, el("td", null, ["slip", "topup"].includes(o.mode) ? baht(o.amount ?? o.price) : "-"), st,
             el("td", null, new Date(o.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })), act);
           return tr;
         }));

@@ -227,6 +227,11 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 @keyframes shimmer { to { background-position: -150% 0; } }
 .earn-line { margin: 0 0 14px; padding: 8px 14px; border-radius: 10px; background: #7fd4ff1f; color: var(--ice-2); font-weight: 600; }
 
+/* จ่ายด้วยพ้อย */
+.use-points { margin: 0 0 18px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-2); background: #7fd4ff14; }
+.use-points p { margin: 0; }
+.use-points .btn { margin-top: 10px; }
+
 /* ล็อกอิน 2 ทาง */
 .logins { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
 .login-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px; border-radius: 16px; cursor: pointer; font: inherit; color: var(--text);

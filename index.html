@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -33,7 +33,8 @@
       <aside class="points" aria-live="polite">
         <h2>พ้อยสะสม</h2>
         <div class="num" id="points-num" hidden></div>
-        <p id="points-text">เติม 1 บาท ได้ 1 พ้อย เก็บไว้ในบัญชีของคุณ</p>
+        <p id="points-text">เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้านได้ ซื้อด้วยเงินได้คืน 5%</p>
+        <button class="btn" id="topup" type="button" hidden>เติมพ้อย</button>
         <button class="btn sm" id="points-login" type="button" hidden>ล็อกอินเพื่อสะสมพ้อย</button>
       </aside>
     </section>
@@ -78,20 +79,28 @@
         <div class="fields">
           <ol class="steps">
             <li>สแกน QR ด้วยแอปธนาคาร แล้วโอนตามยอด</li>
-            <li>แนบรูปสลิป (ชื่อในเกมใส่ให้แล้ว ถ้าล็อกอินด้วยตัวละคร)</li>
-            <li>กดส่ง ระบบเช็กสลิปแล้วส่งของในเกมเอง</li>
+            <li>แนบรูปสลิป แล้วกดส่ง</li>
+            <li id="step-last"></li>
           </ol>
-          <label>ชื่อในเกม Minecraft
+          <label id="amount-row" hidden>จำนวนเงินที่จะเติม (บาท)
+            <input name="amount" type="number" inputmode="numeric" min="10" max="100000" step="1">
+            <small>ขั้นต่ำ 10 บาท · QR เปลี่ยนตามยอดที่ใส่</small>
+          </label>
+          <label id="ign-row">ชื่อในเกม Minecraft
             <input name="ign" maxlength="17" required autocomplete="off" placeholder="เช่น Steve_123">
             <small>มือถือ/Bedrock ใส่ <b>.</b> นำหน้า เช่น <b>.Steve</b> · ซื้อให้เพื่อนก็เปลี่ยนชื่อได้</small>
           </label>
+          <div class="use-points" id="use-points" hidden>
+            <p id="use-points-text"></p>
+            <button class="btn" id="use-points-btn" type="button"></button>
+          </div>
           <label class="drop">รูปสลิป (เห็น QR ในสลิปชัด ๆ)
             <input name="slip" type="file" accept="image/png,image/jpeg,image/webp" required>
             <img id="slip-preview" alt="" hidden>
           </label>
           <p class="earn-line" id="pay-earn"></p>
           <p class="err" id="pay-err" role="alert"></p>
-          <button class="btn wide" id="send" type="submit">📨 ส่งสลิป รับของ</button>
+          <button class="btn wide" id="send" type="submit">ส่งสลิป รับของ</button>
         </div>
       </div>
     </form>
@@ -113,7 +122,8 @@
     const CATS = { rank: ["👑", "ยศถาวร"], key: ["🗝️", "คีย์กล่องสุ่ม"], item: ["🎒", "ไอเทม"], other: ["✨", "อื่น ๆ"] };
     const STATUS = { pending: ["⏳", "กำลังตรวจสลิป"], granted: ["✅", "ได้ของแล้ว"], queued: ["🕒", "จ่ายแล้ว รอเข้าเกม"], rejected: ["❌", "ไม่ผ่าน"] };
     const baht = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
-    const earn = (p) => `+${baht(Math.floor(p.price))} พ้อย`; // 1 บาท = 1 พ้อย (ยอดจริงคิดที่ API /frost/my)
+    const TOPUP_MIN = 10, TOPUP = "topup"; // ขั้นต่ำเดียวกับ FROST_TOPUP_MIN ใน worker.js (API เช็กซ้ำอีกที)
+    const earn = (p) => Math.floor(p.price / 20); // ซื้อด้วยเงินได้คืน 5% (ยอดจริงคิดที่ API)
     const authed = () => ({ Authorization: "Bearer " + localStorage.getItem(KEY) });
     let me = null;
 
@@ -157,7 +167,7 @@
         else top.append(p.cat === "rank" ? plate() : el("span", "banner-ico", CATS[p.cat]?.[0] ?? "❄"));
         body.append(el("h3", null, p.name));
         if (p.tag) body.append(el("p", "tag", p.tag));
-        const price = el("p", "price"); price.append(el("b", null, baht(p.price)), " บาท"); if (p.cat === "rank") price.append(" ถาวร"); price.append(el("span", "earn", earn(p)));
+        const price = el("p", "price"); price.append(el("b", null, baht(p.price)), " บาท"); if (p.cat === "rank") price.append(" ถาวร"); if (earn(p)) price.append(el("span", "earn", `ได้คืน ${baht(earn(p))} พ้อย`));
         const ul = el("ul", "perks"); ul.append(...p.perks.split("\n").filter(Boolean).map((t) => el("li", null, t)));
         const b = el("button", "btn wide", "ซื้อ " + p.name); b.type = "button"; b.onclick = () => buy(p);
         body.append(price, ul, b); c.append(top, body);
@@ -173,7 +183,16 @@
     }).catch(() => { if (!products.length) $("shop-err").textContent = "โหลดสินค้าไม่ได้ ลองรีเฟรชหน้านะ"; });
 
     // ---- ล็อกอิน ----
+    let points = null, chosen = null;
+    // กล่อง "จ่ายด้วยพ้อย" ในหน้าจ่ายเงิน: พอ = ปุ่มใช้พ้อย / ไม่พอ = บอกว่าขาดเท่าไหร่
+    const showUsePoints = () => {
+      const cost = chosen && Math.ceil(chosen.price), on = !!chosen && chosen.id !== TOPUP && points != null;
+      $("use-points").hidden = !on; if (!on) return;
+      $("use-points-text").textContent = points >= cost ? `คุณมี ${baht(points)} พ้อย ใช้ซื้อชิ้นนี้ได้เลย ไม่ต้องโอน` : `คุณมี ${baht(points)} พ้อย ขาดอีก ${baht(cost - points)} พ้อย`;
+      $("use-points-btn").textContent = `ใช้ ${baht(cost)} พ้อยซื้อ`; $("use-points-btn").hidden = points < cost;
+    };
     const setPoints = (n) => {
+      points = n; $("topup").hidden = !me; showUsePoints();
       $("points-login").hidden = !!me; $("points-num").hidden = n == null;
       if (n != null) $("points-num").replaceChildren(baht(n), " ", el("small", null, "พ้อย"));
     };
@@ -226,27 +245,48 @@
     $("mc-copy").onclick = () => navigator.clipboard?.writeText($("mc-cmd").textContent).then(() => ($("mc-copy").textContent = "คัดลอกแล้ว ✓"));
 
     // ---- ซื้อ: ยังไม่ล็อกอิน = ล็อกอินก่อน แล้วกลับมาที่ชิ้นเดิม ----
-    let chosen = null, qrLib = null;
+    let qrLib = null;
     const loadQrLib = () => qrLib ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "qrcode.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
     loadQrLib.idle = () => (window.requestIdleCallback ?? setTimeout)(() => loadQrLib().catch(() => {}));
     loadQrLib.idle(); // โหลดตัววาด QR ตอนเครื่องว่าง ไม่แย่งโหลดหน้าแรก
-    const buy = async (p) => {
-      if (!me) { sessionStorage.setItem("frostBuy", p.id); $("mclink").hidden = true; return show("login"); }
-      chosen = p;
-      $("pay-title").textContent = `${p.name} · ${baht(p.price)} บาท`;
-      $("pay-price").textContent = baht(p.price) + " บาท";
-      $("pay-earn").textContent = `สลิปผ่านแล้วได้ ${earn(p)} เข้าบัญชี ${me.name}`;
-      const form = $("step-pay");
-      if (me.id?.startsWith("mc:") && !form.ign.value) form.ign.value = me.name;
-      $("pay-err").textContent = ""; $("qr").replaceChildren(el("span", "muted", "กำลังสร้าง QR…"));
-      show("pay");
-      try { // QR พร้อมเพย์ตามราคา: API สร้างข้อมูล QR หน้าเว็บวาดเอง (qrcode.js)
-        const [j] = await Promise.all([fetch(`${API}/frost/qr?price=${p.price}`).then((r) => r.json()), loadQrLib()]);
+    let qrSeq = 0;
+    const drawQr = async (price) => { // QR พร้อมเพย์ตามราคา: API สร้างข้อมูล QR หน้าเว็บวาดเอง (qrcode.js) · เปลี่ยนยอดระหว่างโหลด = ใช้ผลล่าสุดเท่านั้น
+      const seq = ++qrSeq;
+      $("pay-price").textContent = baht(price) + " บาท"; $("qr").replaceChildren(el("span", "muted", "กำลังสร้าง QR…"));
+      try {
+        const [j] = await Promise.all([fetch(`${API}/frost/qr?price=${price}`).then((r) => r.json()), loadQrLib()]);
+        if (seq !== qrSeq) return;
         if (!j.payload) throw new Error(j.error);
         const q = qrcode(0, "M"); q.addData(j.payload); q.make();
         $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); // SVG จากไลบรารี ไม่มีข้อความจากผู้ใช้
-      } catch (e) { $("qr").replaceChildren(el("span", "err", e.message || "สร้าง QR ไม่ได้ แจ้งทีมงานในดิส")); }
+      } catch (e) { if (seq === qrSeq) $("qr").replaceChildren(el("span", "err", e.message || "สร้าง QR ไม่ได้ แจ้งทีมงานในดิส")); }
     };
+    const topupOk = (n) => Number.isInteger(n) && n >= TOPUP_MIN && n <= 100000;
+    let amountT;
+    const setAmount = () => {
+      const n = Number($("step-pay").amount.value); clearTimeout(amountT); qrSeq++;
+      $("pay-earn").textContent = topupOk(n) ? `สลิปผ่านแล้วได้ ${baht(n)} พ้อย เข้าบัญชี ${me.name}` : `ใส่จำนวนเต็ม ${TOPUP_MIN} บาทขึ้นไป`;
+      if (!topupOk(n)) { $("pay-price").textContent = "-"; return $("qr").replaceChildren(el("span", "muted", "ใส่จำนวนเงินก่อน")); }
+      chosen.price = n; $("qr").replaceChildren(el("span", "muted", "กำลังสร้าง QR…")); amountT = setTimeout(() => drawQr(n), 350);
+    };
+    $("step-pay").amount.oninput = setAmount;
+    $("topup").onclick = () => { $("step-pay").amount.value = 50; buy({ id: TOPUP, name: "เติมพ้อย", price: 50 }); };
+    const buy = async (p) => {
+      if (!me) { sessionStorage.setItem("frostBuy", p.id); $("mclink").hidden = true; return show("login"); }
+      chosen = p;
+      const topup = p.id === TOPUP;
+      $("pay-title").textContent = topup ? p.name : `${p.name} · ${baht(p.price)} บาท`;
+      $("amount-row").hidden = !topup; $("ign-row").hidden = topup;
+      $("step-last").textContent = topup ? "ระบบเช็กสลิปแล้วเพิ่มพ้อยเข้าบัญชีนี้" : "ระบบเช็กสลิปแล้วส่งของในเกมเอง";
+      $("send").textContent = sendText();
+      $("pay-earn").hidden = !topup && !earn(p); $("pay-earn").textContent = `จ่ายด้วยเงินได้คืน ${baht(earn(p))} พ้อย เข้าบัญชี ${me.name}`;
+      showUsePoints();
+      const form = $("step-pay");
+      if (me.id?.startsWith("mc:") && !form.ign.value) form.ign.value = me.name;
+      $("pay-err").textContent = ""; show("pay");
+      if (topup) setAmount(); else { clearTimeout(amountT); drawQr(p.price); }
+    };
+    const sendText = () => (chosen?.id === TOPUP ? "ส่งสลิป เติมพ้อย" : "ส่งสลิป รับของ");
     $("again").onclick = () => { show("shop"); loadOrders(); };
 
     const form = $("step-pay");
@@ -263,34 +303,58 @@
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       return new File([await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9))], "slip.jpg", { type: "image/jpeg" });
     };
+    const readIgn = () => {
+      const ign = form.ign.value.trim().replace(/\s+/g, "_");
+      if (/^(?=.{3,16}$).?[A-Za-z0-9_]+$/.test(ign)) return ign;
+      form.ign.focus(); $("pay-err").textContent = "ชื่อในเกมใช้ได้แค่อังกฤษ ตัวเลข _ ยาว 3-16 ตัว (มือถือใส่ . นำหน้า)";
+    };
+    const relogin = () => { localStorage.removeItem(KEY); setMe(null); sessionStorage.setItem("frostBuy", chosen.id); $("login-err").textContent = "ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ"; show("login"); };
+    $("use-points-btn").onclick = async () => {
+      const ign = readIgn(), b = $("use-points-btn"); if (!ign) return;
+      $("pay-err").textContent = ""; b.disabled = true;
+      try {
+        const r = await fetch(API + "/frost/points/buy", { method: "POST", headers: { ...authed(), "Content-Type": "application/json" }, body: JSON.stringify({ product: chosen.id, ign }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.login) return relogin();
+        if (!r.ok) throw new Error(j.error ?? "ซื้อไม่สำเร็จ ลองใหม่อีกทีนะ");
+        done({ status: "pending", mode: "points", ign, product_name: chosen.name }); waitFor(j.id);
+      } catch (err) { $("pay-err").textContent = "❌ " + (err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้ ดูที่ \"รายการของฉัน\" ก่อนกดซื้อซ้ำนะ" : err.message); loadOrders(); }
+      finally { b.disabled = false; }
+    };
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const ign = form.ign.value.trim().replace(/\s+/g, "_"), f = form.slip.files[0];
-      if (!/^(?=.{3,16}$).?[A-Za-z0-9_]+$/.test(ign)) { form.ign.focus(); return ($("pay-err").textContent = "ชื่อในเกมใช้ได้แค่อังกฤษ ตัวเลข _ ยาว 3-16 ตัว (มือถือใส่ . นำหน้า)"); }
+      const topup = chosen.id === TOPUP, f = form.slip.files[0], ign = topup ? me.name : readIgn();
+      if (!ign) return;
+      if (topup && !topupOk(Number(form.amount.value))) { form.amount.focus(); return ($("pay-err").textContent = `เติมขั้นต่ำ ${TOPUP_MIN} บาท ใส่เป็นจำนวนเต็ม`); }
       if (!f) return ($("pay-err").textContent = "แนบรูปสลิปด้วยนะ");
       $("pay-err").textContent = ""; $("send").disabled = true; $("send").textContent = "⏳ กำลังส่งสลิป…";
       try {
         const body = new FormData();
-        body.append("rank", chosen.id); body.append("ign", ign); body.append("image", await shrink(f));
+        body.append("rank", chosen.id); body.append("ign", ign); if (topup) body.append("amount", form.amount.value); body.append("image", await shrink(f));
         const r = await fetch(API + "/frost/slip", { method: "POST", headers: authed(), body });
         const j = await r.json().catch(() => ({}));
-        if (j.login) { localStorage.removeItem(KEY); setMe(null); sessionStorage.setItem("frostBuy", chosen.id); $("login-err").textContent = "ล็อกอินหมดอายุ ล็อกอินใหม่อีกครั้งนะ"; return show("login"); }
+        if (j.login) return relogin();
         if (!r.ok) throw new Error(j.error ?? "ส่งไม่สำเร็จ ลองใหม่อีกทีนะ");
         form.slip.value = ""; $("slip-preview").hidden = true;
-        done({ status: "pending", ign, product_name: chosen.name }); waitFor(j.id);
+        done({ status: "pending", mode: topup ? "topup" : "slip", ign, product_name: chosen.name }); waitFor(j.id);
       } catch (err) { $("pay-err").textContent = "❌ " + (err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้ ลองใหม่อีกทีนะ" : err.message); }
-      finally { $("send").disabled = false; $("send").textContent = "📨 ส่งสลิป รับของ"; }
+      finally { $("send").disabled = false; $("send").textContent = sendText(); }
     };
 
+    const statusOf = (o) => o.mode === "points" && o.status === "pending" ? ["⏳", "กำลังส่งของ"] : o.mode === "points" && o.status === "rejected" ? ["↩️", "ส่งของไม่สำเร็จ คืนพ้อยแล้ว"]
+      : o.mode === "topup" && ["granted", "queued"].includes(o.status) ? ["✅", "เติมพ้อยแล้ว"] : STATUS[o.status] ?? ["❔", o.status];
     const doneText = (o) => {
       const r = o.product_name || o.rank;
+      if (o.mode === "topup") return o.status === "pending" ? "ได้รับสลิปแล้ว กำลังตรวจ รอสักครู่นะ (ไม่ต้องส่งซ้ำ)" : o.status === "rejected" ? o.reason || "สลิปไม่ผ่าน" : `ได้ ${baht(o.points)} พ้อย เข้าบัญชีแล้ว เอาไปซื้อของในร้านได้เลย`;
+      if (o.mode === "points" && o.status === "pending") return `ใช้พ้อยแล้ว กำลังส่ง ${r} ให้ ${o.ign} ในเกม รอสักครู่นะ`;
+      if (o.mode === "points" && o.status === "rejected") return `คืนพ้อยให้ครบแล้ว · ${o.reason || "ส่งของไม่สำเร็จ"}`;
       return o.status === "pending" ? `ได้รับสลิปแล้ว กำลังตรวจสลิปและส่ง ${r} ให้ ${o.ign} ในเกม รอสักครู่นะ (ไม่ต้องส่งซ้ำ)`
         : o.status === "granted" ? `${o.granted_as || o.ign} ได้รับ ${r} แล้ว เข้าเกมไปดูได้เลย ขอบคุณที่สนับสนุนเซิร์ฟ 💙`
         : o.status === "queued" ? `จ่ายเรียบร้อย ${r} จะเข้าให้ ${o.ign} อัตโนมัติ: ${o.reason || "เมื่อเข้าเซิร์ฟ"} ไม่ต้องส่งสลิปซ้ำ`
         : o.reason || "สลิปไม่ผ่าน";
     };
     const done = (o) => {
-      const [icon, title] = STATUS[o.status] ?? ["❔", o.status];
+      const [icon, title] = statusOf(o);
       $("done-icon").textContent = icon; $("done-title").textContent = title; $("done-body").textContent = doneText(o);
       $("done-icon").classList.toggle("spin", o.status === "pending");
       show("done");
@@ -302,16 +366,16 @@
         const o = (await getOrders()).find((x) => x.id === id);
         if (o && o.status !== "pending") return done(o);
       }
-      $("done-body").textContent = "ได้รับสลิปแล้ว แต่บอทยังไม่ได้ตรวจ (บอทอาจปิดอยู่) ไม่ต้องส่งซ้ำ บอทจะตรวจและส่งของเองเมื่อออนไลน์ ดูผลได้ที่ \"รายการของฉัน\" ถ้านานผิดปกติเปิดตั๋วในดิสได้เลย";
+      $("done-body").textContent = "รับรายการแล้ว แต่บอทยังไม่ได้ทำ (บอทอาจปิดอยู่) ไม่ต้องส่งซ้ำ บอทจะทำให้เองเมื่อออนไลน์ ดูผลได้ที่ \"รายการของฉัน\" ถ้านานผิดปกติเปิดตั๋วในดิสได้เลย";
     };
     const getOrders = () => fetch(API + "/frost/my", { headers: authed() }).then((r) => (r.ok ? r.json() : { orders: [] })).then((j) => { if (me && j.points != null) setPoints(j.points); return j.orders; }).catch(() => []);
     const loadOrders = async () => {
       const list = await getOrders();
       $("history").hidden = !list.length;
       $("orders").replaceChildren(...list.map((o) => {
-        const [icon, title] = STATUS[o.status] ?? ["❔", o.status];
+        const [icon, title] = statusOf(o);
         const li = el("li", "o-" + o.status), d = el("div");
-        d.append(el("b", null, `${o.product_name || o.rank} · ${o.ign}`), el("small", null, title + (o.status === "rejected" && o.reason ? " · " + o.reason : "")));
+        d.append(el("b", null, (o.product_name || o.rank) + (o.mode === "topup" ? "" : " · " + o.ign)), el("small", null, title + (o.points ? ` · ${o.points > 0 ? "+" : "−"}${baht(Math.abs(o.points))} พ้อย` : "") + (o.status === "rejected" && o.reason ? " · " + o.reason : "")));
         li.append(el("span", "o-icon", icon), d, el("time", null, new Date(o.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })));
         return li;
       }));
