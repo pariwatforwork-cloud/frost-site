@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div class="snow" aria-hidden="true"></div>
@@ -140,7 +140,10 @@
       $("ranks").replaceChildren(...products.filter((p) => p.cat === cat).map((p, i) => {
         const c = el("article", "rank " + p.color); c.style.setProperty("--i", i);
         const top = el("div", "banner");
-        if (p.has_image) { const img = el("img"); img.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; top.append(img); }
+        if (p.has_image) { const img = el("img"); img.src = `${API}/frost/img/${p.id}?v=${p.updated_at}`; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+          // รูปกว้าง (แบนเนอร์) = เต็มกรอบ · รูปเล็ก/สี่เหลี่ยม = โชว์ทั้งรูป ไม่ถูกตัด + รูปพิกเซลไม่เบลอ
+          img.onload = () => { if (img.naturalWidth < img.naturalHeight * 2) img.classList.add("fit"); if (img.naturalWidth <= 256) img.classList.add("px"); };
+          top.append(img); }
         else top.append(el("span", "banner-ico", CATS[p.cat]?.[0] ?? "❄"));
         c.append(top, el("h3", null, p.name));
         if (p.tag) c.append(el("p", "tag", p.tag));
