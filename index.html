@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -38,11 +38,10 @@
   <main>
     <section class="hero2" id="hero">
       <div>
-        <h1>ร้านค้า FROST SMP</h1>
+        <h1>FROST SHOP</h1>
         <p class="sub">เลือกยศหรือไอเทม สแกนจ่ายพร้อมเพย์ แล้วส่งสลิป ของเข้าตัวละครในเกมเองภายในไม่กี่วินาที</p>
       </div>
       <div class="scene" aria-hidden="true"></div>
-      <div class="hero-me" id="hero-me" aria-hidden="true"></div>
     </section>
 
     <!-- ร้าน: ดูได้ไม่ต้องล็อกอิน -->
@@ -201,13 +200,6 @@
       else n.append(el("b", null, label), " " + name);
       return n;
     };
-    // ตัวละครในหัวเว็บ: ยืนบนหิมะ ป้ายยศสลับไปเรื่อย ๆ (สลับด้วย CSS)
-    let heroOf;
-    const drawHero = () => {
-      const now = (me?.name ?? "") + (me?.avatar ?? ""); if (now === heroOf) return; heroOf = now;
-      $("hero-me").replaceChildren(...BADGES.map((id, i) => { const n = plate(id); n.style.setProperty("--i", BADGES.length - i); return n; }), figure());
-    };
-    drawHero();
     // รูปสินค้าหมวดยศกว้างพอเป็นแบนเนอร์ไหม จำผลไว้ ไม่ต้องโหลดรูปที่ไม่ได้ใช้ทุกครั้ง
     let wideImg = {}; try { wideImg = JSON.parse(localStorage.getItem("frostWide") || "{}"); } catch {}
     let drawn = "";
@@ -274,7 +266,7 @@
     const remember = () => (me ? localStorage.setItem("frostMe", JSON.stringify({ me, points, own })) : localStorage.removeItem("frostMe"));
     const setMe = (u, saved) => {
       const same = !!u && me?.id === u.id;
-      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); drawHero(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
+      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
       if (u) {
         $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; if (!same) loadOrders();
         const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // กลับมาจากล็อกอิน Discord = ไปหน้าจ่ายชิ้นที่กดไว้

@@ -212,20 +212,12 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .topbar .btn { padding: 8px 20px 11px; font-size: 1.05rem; }
 .shop .btn.ghost { --b: #1b3a62; color: var(--ice-2); }
 
-/* หัวเว็บ: ฉากหิมะ (scene.svg ต่อกันได้ พื้นตรงตัวละครเรียบสูง 72px) + ตัวละครสลับยศ */
+/* หัวเว็บ: ฉากหิมะ (scene.svg ต่อกันได้ พื้นตรงตัวละครเรียบสูง 72px) + ชื่อร้านตัวใหญ่ตรงกลาง */
 .shop { overflow-x: clip; }
-.hero2 { position: relative; min-height: 400px; padding: 60px 0 0; margin-bottom: 26px; }
+.hero2 { position: relative; min-height: 440px; padding: 56px 0 0; margin-bottom: 26px; text-align: center; }
 .scene { position: absolute; z-index: -1; bottom: 0; left: 50%; width: 100vw; height: 300px; transform: translateX(-50%); background: url(scene.svg) 50% 100% repeat-x; }
-.hero2 h1 { margin: 0; font: 700 clamp(2.3rem, 5.6vw, 3.9rem)/1.12 var(--display); color: #fff; text-wrap: balance; text-shadow: 0 3px 0 #0a2444; }
-.hero2 .sub { margin: 14px 0 0; max-width: 27em; color: #d3e6f6; font-size: 1.1rem; text-wrap: pretty; }
-.hero-me { position: absolute; bottom: 70px; left: min(50% + 330px, 100% - 130px); width: 340px; margin-left: -170px; display: grid; justify-items: center; }
-/* รูปตัวละครวาดด้วย drawSkin() สัดส่วน 17 : 32.75 */
-.char:not([src]) { visibility: hidden; }
-.hero-me .char { width: 119px; height: 229px; }
-.hero-me::after { content: ""; position: absolute; z-index: -1; bottom: -4px; width: 72px; height: 6px; background: #5f97c4; opacity: .6; }
-.hero-me .plate { grid-area: 1 / 1; max-width: 100%; margin-bottom: 14px; animation: cycle 12s infinite backwards; animation-delay: calc(var(--i) * 3s - 12s); }
-.hero-me .char { grid-area: 2 / 1; }
-@keyframes cycle { 0%, 22% { opacity: 1; } 25%, 97% { opacity: 0; } 100% { opacity: 1; } }
+.hero2 h1 { margin: 0; font: 700 clamp(3rem, 11.5vw, 7rem)/1.1 var(--display); color: #f4fbff; text-wrap: balance; text-shadow: 0 .02em 0 #bfe6ff, 0 .04em 0 #8fcdf5, 0 .06em 0 #5fa9dc, 0 .08em 0 #3a7db3, 0 .1em 0 #1f5686, 0 .16em .25em #030b18b3; }
+.hero2 .sub { margin: 26px auto 0; max-width: 27em; color: #d3e6f6; font-size: 1.1rem; text-wrap: pretty; }
 
 .shop .cats { justify-content: flex-start; gap: 24px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
 .shop .cat { padding: 8px 2px 12px; position: relative; border: 0; border-radius: 0; margin-bottom: -1px; background: none; font-size: 1.08rem; transform: none; }
@@ -324,7 +316,7 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
 .mclink p { margin: 4px 0; }
 .code { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }
 .code code { font: 700 1.6rem ui-monospace, Consolas, monospace; letter-spacing: .08em; color: #fff; padding: 6px 16px; border-radius: 10px; background: #0d2240; border: 1px solid var(--line-2); }
-@media (max-width: 820px) { .hero2 { min-height: 0; padding: 30px 0 330px; } .hero2 .sub { font-size: 1rem; } .hero-me { left: 50%; } .hero-me .char { width: 100px; height: 193px; } }
+@media (max-width: 820px) { .hero2 { min-height: 410px; padding-top: 36px; } .scene { background-position-x: calc(50% - 440px); } .hero2 .sub { font-size: 1rem; margin-top: 18px; } }
 @media (max-width: 640px) { .logins { grid-template-columns: 1fr; } .code code { font-size: 1.3rem; } }
 @media (max-width: 480px) { .topbar { gap: 8px; padding-block: 10px; } .brand { font-size: 1.15rem; gap: 8px; } .brand img { width: 40px; height: 40px; } .me summary { gap: 8px; padding-right: 12px; } .me summary img { width: 34px; height: 34px; } .me summary b { max-width: 84px; font-size: .95rem; } }
-@media (prefers-reduced-motion: reduce) { .first .rank, .rank.sk, .badge::before, .stage::before, .sky::before, .sky::after, .shop .snow, .shop .snow::after, .hero-me .plate { animation: none; } .hero-me .plate + .plate { opacity: 0; } .rank:hover, .rank:hover .char { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .first .rank, .rank.sk, .badge::before, .stage::before, .sky::before, .sky::after, .shop .snow, .shop .snow::after { animation: none; } .rank:hover, .rank:hover .char { transform: none; } }
