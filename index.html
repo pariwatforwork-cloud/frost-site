@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -231,7 +231,9 @@
           top.append(img); }
         else top.append(el("span", "banner-ico", CATS[p.cat]?.[0] ?? "❄"));
         body.append(el("h3", null, p.name));
-        if (p.tag) body.append(el("p", "tag", p.tag));
+        const [, isNew, tag] = p.tag.match(/^(NEW\b)?\s*(.*)$/is); // คำโปรยขึ้นต้นด้วย NEW ในหลังบ้าน = ป้าย NEW ข้างชื่อ
+        if (isNew) { c.classList.add("is-new"); body.querySelector("h3").append(" ", el("span", "new", "NEW")); }
+        if (tag) body.append(el("p", "tag", tag));
         const mine = myPrice(p), pay = mine ?? p.price, up = mine != null && mine < p.price; // up = ราคาอัปเกรด / mine null = มีแล้ว
         const price = el("p", "price"); if (up) { const s = el("s", null, baht(p.price)); s.title = "ราคาเต็ม"; price.append(s); }
         price.append(el("b", null, baht(pay)), " บาท"); if (p.cat === "rank") price.append(up ? ` อัปเกรดจาก ${own.label}` : " ถาวร"); if (mine == null) price.append(el("span", "have", "มีแล้ว")); else if (earn(pay)) price.append(el("span", "earn", `ได้คืน ${baht(earn(pay))} พ้อย`));
