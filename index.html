@@ -16,20 +16,20 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
   <div class="snow" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32"><b>FROST SMP</b></a>
+    <a class="brand" href="./" aria-label="FROST SMP"><img src="icon.png" alt="" width="32" height="32"><b>FROST SMP</b></a>
+    <button class="btn" id="topup" type="button" hidden><i aria-hidden="true">+</i>เติมพ้อย</button>
     <details class="me" id="me" hidden>
       <summary><img id="me-avatar" alt="" width="40" height="40"><span><b id="me-name"></b><small id="me-points"></small></span></summary>
       <div class="me-menu">
         <h2>พ้อยสะสม</h2>
         <div class="num" id="points-num"></div>
         <p>เติม 1 บาท ได้ 1 พ้อย ใช้ซื้อของในร้าน</p>
-        <button class="btn wide" id="topup" type="button">เติมพ้อย</button>
         <details class="history" id="history" hidden>
           <summary>รายการของฉัน</summary>
           <ul class="orders" id="orders"></ul>
@@ -282,7 +282,7 @@
     const remember = () => (me ? localStorage.setItem("frostMe", JSON.stringify({ me, points, own })) : localStorage.removeItem("frostMe"));
     const setMe = (u, saved) => {
       const same = !!u && me?.id === u.id;
-      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = !u; $("login-top").hidden = !!u;
+      me = u; if (!same) { own = isMc() ? saved?.own : null; setPoints(saved?.points ?? null); } remember(); if (products.length) renderShop(); $("me").hidden = $("topup").hidden = !u; $("login-top").hidden = !!u;
       if (u) {
         $("me-name").textContent = u.name; $("me-avatar").src = u.avatar || "icon.png"; if (!same) loadOrders();
         const want = sessionStorage.getItem("frostBuy"), p = products.find((q) => q.id === want); // ล็อกอินแล้ว = ไปหน้าจ่ายชิ้นที่กดไว้
