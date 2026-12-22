@@ -312,6 +312,19 @@ textarea:focus, select:focus { outline: none; border-color: var(--ice); box-shad
   .rank.wide .perks { grid-template-columns: 1fr 1fr; gap: 10px 26px; }
   .rank.wide .btn { flex: none; padding-inline: 28px; }
 }
+.ranks.small { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.small .rank-body { padding: 14px 16px 16px; }
+.small .rank h3 { font-size: 1.25rem; }
+.small .price { margin: auto 0 12px; padding-top: 8px; }
+.small .price b { font-size: 1.7rem; }
+.small .perks { display: none; }
+@media (max-width: 640px) {
+  .ranks.small { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .small .banner { height: 140px; }
+  .small .banner img.fit { padding: 6px; }
+  .small .rank-body { padding: 12px; }
+  .small .rank h3 { font-size: 1.1rem; }
+}
 .rank.sk { height: 380px; animation: pulse 1s ease-in-out infinite alternate; border-color: transparent; }
 @keyframes pulse { to { opacity: .45; } }
 .earn-line { margin: 0 0 14px; padding: 8px 14px; border-radius: 10px; background: #7fd4ff1f; color: var(--ice-2); font-weight: 600; }

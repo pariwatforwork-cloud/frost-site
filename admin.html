@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>หลังบ้านร้าน FROST SMP</title>
   <link rel="icon" type="image/png" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body class="admin">
   <div class="snow" aria-hidden="true"></div>
@@ -76,7 +76,7 @@
           <h2 id="p-title">แก้สินค้า</h2>
           <div class="grid2">
             <label>รหัสสินค้า (อังกฤษ ใช้ในระบบ เปลี่ยนไม่ได้)<input name="id" maxlength="32" placeholder="เช่น key-rare"></label>
-            <label>หมวด<select name="cat"><option value="rank">👑 ยศถาวร</option><option value="shard">💎 Shard</option><option value="box">🎁 กล่องสุ่ม</option><option value="key">🗝️ คีย์กล่องสุ่ม</option><option value="item">🎒 ไอเทม</option><option value="other">✨ อื่น ๆ</option></select></label>
+            <label>หมวด<select name="cat"><option value="rank">👑 ยศถาวร</option><option value="shard">💎 Shard</option><option value="box">🎁 กล่องสุ่ม</option><option value="key">🗝️ คีย์กล่องสุ่ม</option><option value="hat">🎩 หมวก</option><option value="bag">🎒 กระเป๋า</option><option value="item">🎒 ไอเทม</option><option value="other">✨ อื่น ๆ</option></select></label>
             <label>ชื่อสินค้า<input name="name" maxlength="40" placeholder="เช่น คีย์ Rare"></label>
             <label>ราคา (พ้อย · 1 พ้อย = 1 บาท)<input name="price" type="number" min="1" max="100000" step="1"></label>
             <label>คำโปรยสั้น ๆ<small>ขึ้นต้นด้วย NEW = ป้าย NEW มุมการ์ด</small><input name="tag" maxlength="60" placeholder="เช่น สุ่มของหายาก"></label>
@@ -133,7 +133,7 @@
     const btn = (cls, text, onclick) => { const b = el("button", cls, text); b.type = "button"; b.onclick = onclick; return b; };
     const authed = (json) => ({ Authorization: "Bearer " + localStorage.getItem(KEY), ...(json && { "Content-Type": "application/json" }) });
     const baht = (n) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 }) + " บาท";
-    const CATS = { rank: "👑 ยศ", shard: "💎 Shard", box: "🎁 กล่องสุ่ม", key: "🗝️ คีย์", item: "🎒 ไอเทม", other: "✨ อื่น ๆ" };
+    const CATS = { rank: "👑 ยศ", shard: "💎 Shard", box: "🎁 กล่องสุ่ม", key: "🗝️ คีย์", hat: "🎩 หมวก", bag: "🎒 กระเป๋า", item: "🎒 ไอเทม", other: "✨ อื่น ๆ" };
     const ST = { pending: "⏳ รอบอท", granted: "✅ ได้ของ", queued: "🕒 รอเข้าเกม", rejected: "❌ ไม่ผ่าน" };
     const MODE = { slip: "", manual: "🎁 ทีมงานให้", resend: "🔁 ส่งซ้ำ", test: "🧪 ทดลอง", topup: "💠 เติมพ้อย", points: "💠 ใช้พ้อยซื้อ" };
     const steps = ["login", "denied", "main"];

@@ -16,7 +16,7 @@
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-thai.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/chakra-700-latin.woff2">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="https://phuakphi-api.phuakphi.workers.dev/frost/products">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body class="shop">
   <div class="sky" aria-hidden="true"></div>
@@ -137,7 +137,7 @@
     const API = location.hostname === "localhost" ? "http://127.0.0.1:8790" : "https://phuakphi-api.phuakphi.workers.dev";
     const KEY = "ppSession", $ = (id) => document.getElementById(id);
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-    const CATS = { rank: ["👑", "ยศถาวร"], shard: ["💎", "Shard"], box: ["🎁", "กล่องสุ่ม"], key: ["🗝️", "คีย์กล่องสุ่ม"], item: ["🎒", "ไอเทม"], other: ["✨", "อื่น ๆ"] };
+    const CATS = { rank: ["👑", "ยศถาวร"], shard: ["💎", "Shard"], box: ["🎁", "กล่องสุ่ม"], key: ["🗝️", "คีย์กล่องสุ่ม"], hat: ["🎩", "หมวก"], bag: ["🎒", "กระเป๋าสะพายหลัง"], item: ["🎒", "ไอเทม"], other: ["✨", "อื่น ๆ"] };
     const BADGES = ["aurora", "frost", "cute", "smpplus"]; // แถวใน badges.webp (มาจากรีซอร์สแพ็กของเซิร์ฟ) ตำแหน่ง/สีอยู่ใน style.css .b-*
     const STATUS = { pending: ["⏳", "กำลังตรวจสลิป"], granted: ["✅", "ได้ของแล้ว"], queued: ["🕒", "จ่ายแล้ว รอเข้าเกม"], rejected: ["❌", "ไม่ผ่าน"] };
     const baht = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
@@ -225,11 +225,13 @@
         const b = el("button", "cat" + (c === cat ? " on" : ""), CATS[c][1]); b.type = "button"; b.setAttribute("aria-pressed", c === cat);
         b.onclick = () => smooth(() => { cat = c; renderShop(); $("cats").querySelector(".on").focus({ preventScroll: true }); }); return b;
       }));
-      const hint = cat !== "rank" || own !== null ? "" : isMc() ? "มียศในเกมแล้วแต่ราคาไม่ลด? เข้าเซิร์ฟ 1 ครั้ง แล้วรีเฟรชหน้านี้" : "มียศอยู่แล้ว? ล็อกอินด้วยตัวละครในเกม จ่ายแค่ส่วนต่าง";
+      const small = cat === "hat" || cat === "bag";
+      const hint = cat === "hat" ? "ใส่หรือถอดที่ /hats ในเกม ใส่ทับเกราะได้ ค่าเกราะเท่าเดิม" : cat === "bag" ? "สะพายหรือถอดที่ /bags ในเกม ใส่พร้อมเกราะได้ (ใส่ปีกอยู่จะซ่อนไว้)" : cat !== "rank" || own !== null ? "" : isMc() ? "มียศในเกมแล้วแต่ราคาไม่ลด? เข้าเซิร์ฟ 1 ครั้ง แล้วรีเฟรชหน้านี้" : "มียศอยู่แล้ว? ล็อกอินด้วยตัวละครในเกม จ่ายแค่ส่วนต่าง";
       $("up-hint").hidden = !hint; $("up-hint").replaceChildren(hint);
-      if (hint && !isMc()) { const a = el("button", "link", "ล็อกอินด้วยตัวละคร"); a.type = "button"; a.onclick = () => show("login"); $("up-hint").append(" ", a); }
+      if (hint && cat === "rank" && !isMc()) { const a = el("button", "link", "ล็อกอินด้วยตัวละคร"); a.type = "button"; a.onclick = () => show("login"); $("up-hint").append(" ", a); }
+      $("ranks").classList.toggle("small", small); // หมวก/กระเป๋ามีหลายสิบใบ การ์ดเล็ก มือถือ 2 ใบต่อแถว
       $("ranks").replaceChildren(...products.filter((p) => p.cat === cat).map((p, i, list) => {
-        const c = el("article", `rank ${p.color}${i === 0 && list.length % 3 === 1 ? " wide" : ""}`); c.style.setProperty("--i", i);
+        const c = el("article", `rank ${p.color}${!small && i === 0 && list.length % 3 === 1 ? " wide" : ""}`); c.style.setProperty("--i", i);
         const top = el("div", "banner"), body = el("div", "rank-body");
         const src = `${API}/frost/img/${p.id}?v=${p.updated_at}`;
         if (p.cat === "rank" && !(p.has_image && wideImg[src])) { // ยศที่ใส่แค่โลโก้ร้าน = โชว์ป้ายชื่อ + ตัวละคร (ใส่แบนเนอร์แนวนอนเมื่อไหร่ก็ขึ้นรูป)
@@ -251,6 +253,7 @@
         const ul = el("ul", "perks"); ul.append(...p.perks.split("\n").filter(Boolean).map((t) => el("li", null, t)));
         const b = el("button", "btn", (up ? "อัปเกรดเป็น " : p.spins ? "" : "ซื้อ ") + p.name), g = el("button", "btn gift", mine == null ? `🎁 ส่ง ${p.name} ให้เพื่อน` : "🎁 ส่งให้เพื่อน"), btns = el("div", "buy-btns");
         b.type = g.type = "button"; b.onclick = () => pick(p, false); g.onclick = () => pick(p, true); if (mine != null) btns.append(b); btns.append(g);
+        if (small) { b.setAttribute("aria-label", b.textContent); b.textContent = "ซื้อ"; g.setAttribute("aria-label", `ส่ง ${p.name} ให้เพื่อน`); }
         body.append(price, ul, btns); c.append(top, body);
         return c;
       }));
