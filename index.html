@@ -199,10 +199,46 @@
     const front = (url) => (drawn3d[url] ??= new Promise((ok, no) => {
       const s = new Image(); s.crossOrigin = "anonymous"; s.onload = () => { try { ok(drawSkin(s)); } catch (e) { no(e); } }; s.onerror = no; s.src = url;
     }));
+    const mySkin = () => (isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "skin/$1") : null);
     const figure = () => {
-      const img = el("img", "char"); img.alt = "";
-      const url = isMc() && me.avatar && !me.avatar.includes("MHF_") ? me.avatar.replace(/avatar\/([^/]+)\/.*/, "skin/$1") : "steve.png";
+      const img = el("img", "char"); img.alt = ""; const url = mySkin() ?? "steve.png";
       front(url).catch(() => front("steve.png")).then((d) => { img.src = d; }, () => {}); return img;
+    };
+    // หมวก/กระเป๋าบนสกินของคนล็อกอิน: วาดตัวละครสามมิติมุมเดียวกับรูปสินค้า แล้ววางภาพของชิ้นนั้น (wear/<id>.png) ทับ
+    // wear/fit.json = { id: [ขนาดต่อความกว้างภาพ, ความสูงกลางภาพ] } มาจากสคริปต์ทำหมวก (build.cjs) · หัวอยู่ที่ 4..12 ทุกแกน หน้า = -z
+    const loadImg = (src, cors) => new Promise((ok, no) => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = src; });
+    let fits; const once = {}, get = (src, cors) => (once[src] ??= loadImg(src, cors));
+    const wearing = async (url, id) => {
+      const [skin, item, fit] = await Promise.all([get(url, true), loadImg(`wear/${id}.png`), (fits ??= fetch("wear/fit.json").then((r) => r.json())).then((j) => j[id])]);
+      const N = 576, old = skin.height < 64, cv = el("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
+      g.drawImage(skin, 0, 0); const aw = !old && g.getImageData(54, 20, 1, 1).data[3] === 0 ? 3 : 4;
+      cv.width = cv.height = N; const k = fit[0] * N, ry = ((id.startsWith("bag") ? 205 : 28) * Math.PI) / 180, rx = (-14 * Math.PI) / 180;
+      const spinY = ([x, y, z]) => [x * Math.cos(ry) + z * Math.sin(ry), y, z * Math.cos(ry) - x * Math.sin(ry)];
+      const cam = (p) => { const [x, y, z] = spinY(p); return [x, y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)]; };
+      const at = (x, y, z) => { const c = cam([x - 8, y - fit[1], z - 8]); return [N / 2 - c[0] * k, N / 2 - c[1] * k, c[2]]; };
+      // กล่อง 1 ชิ้นของตัวละคร: (u,v) = มุมในไฟล์สกิน, o = นูนออก (ชั้นนอก), flip = สกินแบบเก่าใช้แขนขาขวากลับด้าน
+      const box = ([x, y, z, w, h, d], u, v, o, flip) => {
+        const X = x - o, Y = y - o, Z = z - o, X2 = x + w + o, Y2 = y + h + o, Z2 = z + d + o, side = [[u, v + d, d, h], [u + d + w, v + d, d, h]]; if (flip) side.reverse();
+        for (const [n, p, a, b, t] of [
+          [[0, 0, -1], [X2, Y2, Z], [X, Y2, Z], [X2, Y, Z], [u + d, v + d, w, h]], [[0, 0, 1], [X, Y2, Z2], [X2, Y2, Z2], [X, Y, Z2], [u + 2 * d + w, v + d, w, h]],
+          [[1, 0, 0], [X2, Y2, Z2], [X2, Y2, Z], [X2, Y, Z2], side[0]], [[-1, 0, 0], [X, Y2, Z], [X, Y2, Z2], [X, Y, Z], side[1]], [[0, 1, 0], [X2, Y2, Z2], [X, Y2, Z2], [X2, Y2, Z], [u + d, v, w, d]]]) {
+          if (cam(n)[2] >= 0) continue;
+          const tile = el("canvas"), c = tile.getContext("2d"), [l, m, q] = spinY(n); tile.width = t[2]; tile.height = t[3];
+          if (flip) { c.translate(t[2], 0); c.scale(-1, 1); }
+          c.drawImage(skin, ...t, 0, 0, t[2], t[3]); c.globalCompositeOperation = "source-atop";
+          c.fillStyle = `rgb(0 0 0 / ${Math.max(0, 0.26 - 0.36 * Math.max(0, -0.3 * l + 0.68 * m - 0.67 * q))})`; c.fillRect(0, 0, t[2], t[3]);
+          const P = at(...p), A = at(...a), B = at(...b);
+          g.setTransform((A[0] - P[0]) / t[2], (A[1] - P[1]) / t[2], (B[0] - P[0]) / t[3], (B[1] - P[1]) / t[3], P[0], P[1]);
+          g.imageSmoothingEnabled = false; g.drawImage(tile, 0, 0, t[2], t[3], -0.02, -0.02, t[2] + 0.04, t[3] + 0.04);
+        }
+      };
+      const L = old ? [[0, 16], null, true] : [[16, 48], [0, 48], false], A = old ? [[40, 16], null, true] : [[32, 48], [48, 48], false], two = (p) => (old ? null : p);
+      [[[8, -20, 6, 4, 12, 4], [0, 16], two([0, 32])], [[4, -20, 6, 4, 12, 4], ...L], [[4, -8, 6, 8, 12, 4], [16, 16], two([16, 32])], [[12, -8, 6, aw, 12, 4], [40, 16], two([40, 32])], [[4 - aw, -8, 6, aw, 12, 4], ...A]]
+        .sort((p, q) => { const z = ([b]) => at(b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2)[2]; return z(q) - z(p); })
+        .concat([[[4, 4, 4, 8, 8, 8], [0, 0], [32, 0]]])
+        .forEach(([b, base, over, flip]) => { box(b, ...base, 0, flip); if (over) box(b, ...over, b[1] === 4 ? 0.5 : 0.25, flip); });
+      g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(item, 0, 0, N, N);
+      return cv.toDataURL();
     };
     // ป้ายชื่อเหนือหัวแบบในเกม: [รูปยศ] ชื่อไล่สี · ยศที่ยังไม่มีรูปใน badges.webp = ตัวหนังสือชื่อยศ
     const plate = (id, label) => {
@@ -237,7 +273,8 @@
         if (p.cat === "rank" && !(p.has_image && wideImg[src])) { // ยศที่ใส่แค่โลโก้ร้าน = โชว์ป้ายชื่อ + ตัวละคร (ใส่แบนเนอร์แนวนอนเมื่อไหร่ก็ขึ้นรูป)
           top.classList.add("stage"); top.append(plate(p.id, p.name), figure());
           if (p.has_image && !(src in wideImg)) { const t = new Image(); t.fetchPriority = "low"; t.onload = () => { wideImg[src] = t.naturalWidth >= t.naturalHeight * 2; localStorage.setItem("frostWide", JSON.stringify(wideImg)); if (wideImg[src]) { top.classList.remove("stage"); t.alt = ""; top.replaceChildren(t); } }; t.src = src; }
-        } else if (p.has_image) { const img = el("img"); img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+        } else if (p.has_image) { const img = el("img"), own = small && mySkin(); img.alt = "";
+          if (own) { img.className = "fit"; wearing(own, p.id).then((d) => { img.src = d; }, () => { img.src = src; }); } else img.src = src; // โหลดสกินไม่ได้ = รูปสินค้าเดิม img.loading = "lazy"; img.decoding = "async";
           // รูปกว้าง (แบนเนอร์) = เต็มกรอบ · รูปเล็ก/สี่เหลี่ยม = โชว์ทั้งรูป ไม่ถูกตัด + รูปพิกเซลไม่เบลอ
           img.onload = () => { const wide = img.naturalWidth >= img.naturalHeight * 2;
             if (!wide) img.classList.add("fit"); if (img.naturalWidth <= 256) img.classList.add("px"); };
